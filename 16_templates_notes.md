@@ -115,8 +115,25 @@ static/
 | `06_calendar.png` | Calendar |
 | `07_offers.png` | Offer comparison |
 | `08_insights.png` | Insights |
+| `00_login.png`, `00_login_dark.png` | Log-in screen with the animated dot field, light and dark |
+| `09_dashboard_dark.png`, `10_kanban_dark.png` | Dashboard and board in dark mode |
 
-## 16.6 What a strict marker might criticise
+## 16.6 Visual design system (redesign, December 2026)
+
+The look was rebuilt so the app reads as a product rather than a Bootstrap demo. Nothing about the data flow changed: every page still renders the same procedures and views, and the 40 app tests pass unchanged.
+
+| Part | What it is | Where |
+|---|---|---|
+| Tokens | One set of CSS variables for colour, radius, shadow and motion, defined twice: light (off-white `#f7f8fa`, deep ink `#151a29`, electric-blue accent `#1c32ff`) and dark (near-black `#090b11`, brighter accent `#4057ff`). Bootstrap's own variables are pointed at them, so every component follows the theme. | `static/css/app.css` |
+| Dark mode | Chosen before the first paint (saved choice, else the operating system's), switched with the moon/sun button or the `T` key. Where the browser supports View Transitions the new theme grows as a circle from the button; elsewhere the colours crossfade. Charts re-colour in place. | `base.html`, `static/js/app.js` |
+| Typography | Inter (variable) for the interface, JetBrains Mono for labels, dates and numbers, both vendored in `static/vendor/fonts` (OFL licence) so the demo stays offline. Tight negative tracking on headings, tabular figures in tables and stats. | `app.css`, `vendor/fonts/` |
+| Layout | A fixed sidebar grouped into Workspace, Jobs and Network & analytics (an off-canvas drawer on phones), a sticky blurred top bar with a job search (`/` focuses it). Every page opens with the same header: a small mono label, the title ending in an accent dot, a one-line explanation. | `base.html`, `_macros.html` (`page_header`) |
+| Colour of meaning | No solid yellow or green boxes: badges are tinted chips, alerts are neutral cards with a coloured edge, "needs attention" items are chips with a pulse. Status colours still come from `application_statuses.color_hex`; the `tone` filter (`core.STATUS_TONES`) only swaps Bootstrap's stock hex codes for calmer ones that work on both backgrounds. | `app.css`, `core.py` |
+| Motion | Cards rise in with a short stagger, stat numbers count up, progress bars grow, a thin bar runs at the top while the next page loads, the kanban card flashes on a saved move and shakes when the database refuses it, toasts slide in with a countdown line. All of it is switched off for `prefers-reduced-motion`. | `app.css`, `app.js`, `kanban.js` |
+| Log-in screen | Split screen: a blue panel with a canvas dot field that ripples and lifts around the pointer, and the form on a faint grid. | `auth/_hero.html`, `static/js/hero.js` |
+| Calendar | `/api/calendar` now sends `classNames` (`jt-ev-interview`, `jt-ev-reminder`, `jt-ev-overdue`, `jt-ev-muted`) instead of fixed colours, so events follow the theme. | `blueprints/interviews.py`, `13_api_contract.md` E6 |
+
+## 16.7 What a strict marker might criticise
 
 | Criticism | Response |
 |---|---|

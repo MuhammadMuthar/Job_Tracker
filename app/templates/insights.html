@@ -2,21 +2,20 @@
 {% import "_macros.html" as m with context %}
 {% block title %}My insights{% endblock %}
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-  <div><h1 class="h3 mb-0">My insights</h1><p class="text-body-secondary mb-0">What is working in your search. Every number comes from one fact view, so all the rates agree with each other.</p></div>
+{% call m.page_header('Analytics', 'My insights', 'What is working in your search. Every number comes from one fact view, so all the rates agree with each other.') %}
   <a class="btn btn-outline-secondary" href="{{ url_for('insights.export_csv') }}"><i class="bi bi-download"></i> Download my data (CSV)</a>
-</div>
+{% endcall %}
 
 <div class="row g-3 mb-3">
   {% for value, label in [(rates.applications or 0, 'Applications'), (rates.response_rate_pct|pct, 'Got a response'), (rates.interview_rate_pct|pct, 'Reached interview'), (rates.offer_rate_pct|pct, 'Got an offer'), (rates.offer_acceptance_pct|pct, 'Offers accepted'), ((speed.avg_days_to_response ~ ' d') if speed.avg_days_to_response is not none else '–', 'Avg days to reply')] %}
   <div class="col-6 col-md-4 col-xl-2"><div class="card stat-card h-100"><div class="card-body">
-    <div class="stat-label">{{ label }}</div><div class="stat-value">{{ value }}</div></div></div></div>
+    <div class="stat-label">{{ label }}</div><div class="stat-value" data-count>{{ value }}</div></div></div></div>
   {% endfor %}
 </div>
 
 <div class="row g-3 mb-3">
   <div class="col-lg-6"><div class="card h-100"><div class="card-header">Which resume works best?</div>
-    <div class="card-body" style="height: 260px"><canvas id="c-resume"></canvas></div></div></div>
+    <div class="card-body" style="height: 280px"><canvas id="c-resume"></canvas></div></div></div>
   <div class="col-lg-6"><div class="card h-100"><div class="card-header">Which channel works best?</div>
     <div class="card-body" style="height: 260px"><canvas id="c-channel"></canvas></div></div></div>
   <div class="col-lg-6"><div class="card h-100"><div class="card-header">Which job platform works best?</div>
@@ -48,14 +47,14 @@
   document.addEventListener("DOMContentLoaded", () => {
     const d = JSON.parse(document.getElementById("insights-data").textContent);
     const rates = (rows, name) => [
-      { label: "Response %", data: rows.map(r => r.response_rate_pct), backgroundColor: "#0d6efd" },
-      { label: "Interview %", data: rows.map(r => r.interview_rate_pct), backgroundColor: "#20c997" },
-      { label: "Offer %", data: rows.map(r => r.offer_rate_pct), backgroundColor: "#fd7e14" },
+      { label: "Response %", data: rows.map(r => r.response_rate_pct), backgroundColor: JT.series(1) },
+      { label: "Interview %", data: rows.map(r => r.interview_rate_pct), backgroundColor: JT.series(3) },
+      { label: "Offer %", data: rows.map(r => r.offer_rate_pct), backgroundColor: JT.series(4) },
     ];
     JT.bar("c-resume", d.by_resume.map(r => `${r.resume_title || "No resume"} ${r.resume_version || ""} (${r.applications})`), rates(d.by_resume), { percent: true });
     JT.bar("c-channel", d.by_channel.map(r => `${r.channel || "Unknown"} (${r.applications})`), rates(d.by_channel), { percent: true });
     JT.bar("c-platform", d.by_platform.map(r => `${r.platform || "Unknown"} (${r.applications})`), rates(d.by_platform), { percent: true });
-    JT.bar("c-funnel", d.funnel.map(f => f.stage_label), [{ label: "Applications", data: d.funnel.map(f => f.applications_reached), backgroundColor: "#6610f2" }], { horizontal: true });
+    JT.bar("c-funnel", d.funnel.map(f => f.stage_label), [{ label: "Applications", data: d.funnel.map(f => f.applications_reached), backgroundColor: JT.series(1) }], { horizontal: true });
   });
 </script>
 {% endblock %}

@@ -2,13 +2,10 @@
 {% import "_macros.html" as m with context %}
 {% block title %}Contacts{% endblock %}
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-  <h1 class="h3 mb-0">Contacts</h1>
-  <div class="d-flex gap-2">
-    <form method="get" class="d-flex"><input class="form-control" name="q" value="{{ q }}" placeholder="Search by name" aria-label="Search"></form>
-    <button class="btn btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#contact-new"><i class="bi bi-person-plus"></i> Add</button>
-  </div>
-</div>
+{% call m.page_header('Network', 'Contacts', 'Recruiters, referrers and interviewers, and how often each one helped.') %}
+    <form method="get" class="jt-search" style="max-width: 16rem"><i class="bi bi-search"></i><input class="form-control" name="q" value="{{ q }}" placeholder="Search by name" aria-label="Search"></form>
+    <button class="btn btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#contact-new"><i class="bi bi-person-plus"></i> Add contact</button>
+{% endcall %}
 
 {% macro contact_form(c=none) %}
 <form method="post" action="{{ url_for('contacts.update', contact_id=c.contact_id) if c else url_for('contacts.create') }}" class="row g-2">
@@ -34,11 +31,11 @@
   <tbody>
   {% for c in contacts %}
     <tr>
-      <td><div class="fw-semibold">{{ c.full_name }}</div><div class="small text-body-secondary">{{ c.job_title or '' }}</div></td>
+      <td><div class="d-flex gap-3 align-items-center"><span class="jt-avatar" style="width:34px;height:34px">{{ c.full_name.split()|map('first')|join|upper|truncate(2, true, '') }}</span><div><div class="fw-semibold">{{ c.full_name }}</div><div class="small text-body-secondary">{{ c.job_title or '' }}</div></div></div></td>
       <td>{{ c.company_name or '' }}</td>
       <td class="small">{% if c.email %}<a href="mailto:{{ c.email }}">{{ c.email }}</a><br>{% endif %}{{ c.phone or '' }}
         {% if c.linkedin_url %}<a href="{{ c.linkedin_url }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-linkedin"></i></a>{% endif %}</td>
-      <td class="text-center">{{ c.interviews_involved }}</td><td class="text-center">{{ c.referrals_given }}</td>
+      <td class="text-center tnum">{{ c.interviews_involved }}</td><td class="text-center tnum">{{ c.referrals_given }}</td>
       <td class="text-end text-nowrap">
         <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#contact-{{ c.contact_id }}">Edit</button>
         {{ m.post_button(url_for('contacts.delete', contact_id=c.contact_id), '', 'btn btn-sm btn-outline-danger', 'trash', confirm='Delete ' ~ c.full_name ~ '?') }}</td>

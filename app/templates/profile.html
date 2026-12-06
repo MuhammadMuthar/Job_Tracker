@@ -2,7 +2,7 @@
 {% import "_macros.html" as m with context %}
 {% block title %}Profile{% endblock %}
 {% block content %}
-<h1 class="h3 mb-3">Profile and settings</h1>
+{{ m.page_header('Account', 'Profile and settings', 'Your details, what you are looking for, your skills and resumes.') }}
 <ul class="nav nav-tabs mb-3" role="tablist">
   {% for key, label, icon in [('profile', 'Profile', 'person'), ('preferences', 'Job preferences', 'sliders'), ('skills', 'Skills', 'tools'), ('resumes', 'Resumes', 'file-earmark-person'), ('security', 'Security', 'shield-lock')] %}
   <li class="nav-item" role="presentation"><button class="nav-link {{ 'active' if tab == key }}" data-bs-toggle="tab" data-bs-target="#tab-{{ key }}" type="button" role="tab"><i class="bi bi-{{ icon }} me-1"></i>{{ label }}</button></li>
@@ -63,7 +63,7 @@
           {% for s in skills %}
           <li class="list-group-item d-flex justify-content-between align-items-center">
             <div><span class="fw-semibold">{{ s.skill_name }}</span> <span class="small text-body-secondary">{{ s.skill_category or '' }}</span>
-              <div class="small"><span class="text-warning">{{ '★' * s.proficiency }}</span><span class="text-body-tertiary">{{ '★' * (5 - s.proficiency) }}</span>{% if s.years_experience %} · {{ s.years_experience }} yrs{% endif %}</div></div>
+              <div class="small d-flex align-items-center gap-2 mt-1"><span class="skill-level">{{ m.priority(s.proficiency) }}</span><span class="text-body-secondary">level {{ s.proficiency }}/5</span>{% if s.years_experience %} · {{ s.years_experience }} yrs{% endif %}</div></div>
             {{ m.post_button(url_for('profile.remove_skill', skill_id=s.skill_id), '', 'btn btn-sm btn-outline-danger', 'x-lg') }}
           </li>
           {% else %}<li class="list-group-item text-body-secondary">No skills yet. Add a few: job matching depends on them.</li>{% endfor %}
