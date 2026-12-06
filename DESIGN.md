@@ -206,7 +206,11 @@ The column-by-column definitions are in `sql/01_schema.sql` and Deliverable 1, s
 
 ## 5. ER diagram and relationships
 
-The full diagram with every attribute is in `01_erd.svg` (Mermaid source `01_erd.mmd`). Below it is shown at relationship level.
+The full diagram with every attribute is in `01_erd.svg` (master; also `01_erd.png` at 2x and `01_erd.pdf`).
+
+![Full ERD, 31 tables](01_erd.svg)
+
+Below it is shown at relationship level.
 
 ```mermaid
 erDiagram
@@ -612,7 +616,7 @@ The step-by-step guide is Deliverable 17.
 
 | # | Deliverable | Files |
 |---|---|---|
-| 1 | Design review and final ERD | `01_design_review_and_erd.md`, `01_erd.mmd/.svg/.png` |
+| 1 | Design review and final ERD | `01_design_review_and_erd.md`, `01_erd.svg` (master), `.png`, `.pdf`, `.mmd` |
 | 2 | Normalisation proof | `02_normalization_proof.md` |
 | 3 | schema.sql | `sql/01_schema.sql`, `03_schema_notes.md` |
 | 4 | indexes.sql | `sql/02_indexes.sql`, `04_indexes_notes.md` |

@@ -10,7 +10,9 @@ Companion files in this folder:
 | File | What it is |
 |---|---|
 | `01_erd.mmd` | Mermaid source of the full ERD (paste into mermaid.live or any Markdown viewer with Mermaid) |
-| `01_erd.svg`, `01_erd.png` | The same diagram, rendered (use the SVG in the report; it scales without blurring) |
+| `01_erd.svg` | **Master ERD** (6081 x 4799, all 31 tables with every attribute). Use the SVG in the report; it scales without blurring |
+| `01_erd.png` | The same ERD exported at 2x (12162 x 9598 px) for slides and print |
+| `01_erd.pdf` | The same ERD as a single-page vector PDF |
 
 ---
 
@@ -145,7 +147,11 @@ Keys: **PK** primary key, **FK** foreign key, **UK** unique key (columns in brac
 
 ## 1.4 ER diagram (Mermaid)
 
-The full source is `01_erd.mmd`; the rendered version is `01_erd.svg` / `01_erd.png`. Below is the same diagram **at relationship level**, which is easier to read on one screen.
+The full source is `01_erd.mmd`; the rendered version is `01_erd.svg` (master) / `01_erd.png` / `01_erd.pdf`.
+
+![Full ERD, 31 tables](01_erd.svg)
+
+Below is the same diagram **at relationship level**, which is easier to read on one screen.
 
 ```mermaid
 erDiagram

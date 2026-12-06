@@ -20,8 +20,13 @@ All business rules live in the database: 31 tables, 27 views, triggers, stored p
 |---|---|
 | SQL scripts (schema to seed, 94 tests) | [`sql/`](sql) |
 | Flask app | [`app/`](app) |
-| Design, ERD, normalization proof | [`DESIGN.md`](DESIGN.md), [`01_design_review_and_erd.md`](01_design_review_and_erd.md) |
+| Design, normalization proof | [`DESIGN.md`](DESIGN.md), [`01_design_review_and_erd.md`](01_design_review_and_erd.md) |
+| Full ERD (31 tables) | [`01_erd.svg`](01_erd.svg) (master), [`01_erd.png`](01_erd.png), [`01_erd.pdf`](01_erd.pdf) |
 | Setup, team workflow, deployment | [`RUN_GUIDE.md`](RUN_GUIDE.md) |
+
+## Entity-relationship diagram
+
+![ERD, 31 tables](01_erd.svg)
 
 ## Quick start
 
