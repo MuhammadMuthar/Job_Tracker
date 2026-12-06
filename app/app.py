@@ -38,6 +38,26 @@ def create_app(config_object: object | None = None) -> Flask:
     limiter.init_app(app)
     core.register(app)
 
+    if app.config.get("TRUST_PROXY"):
+        # Behind Railway's proxy: without this every visitor looks like the proxy's
+        # address (one shared rate-limit bucket) and request.is_secure is False.
+        from werkzeug.middleware.proxy_fix import ProxyFix
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+
+    @app.get("/healthz")
+    @limiter.exempt
+    def healthz():                      # for the host's health check; touches no database
+        return "ok", 200
+
+    @app.after_request
+    def _security_headers(resp):
+        resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+        resp.headers.setdefault("X-Frame-Options", "DENY")
+        resp.headers.setdefault("Referrer-Policy", "same-origin")
+        if app.config.get("SESSION_COOKIE_SECURE"):
+            resp.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+        return resp
+
     from blueprints import (api, applications, auth, contacts, dashboard, insights, interviews,
                             jobs, offers, profile, reminders)
     for bp in (auth.bp, dashboard.bp, jobs.bp, applications.bp, interviews.bp, offers.bp,
