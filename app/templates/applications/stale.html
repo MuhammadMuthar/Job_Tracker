@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Gone quiet{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div><h1 class="h3 mb-0">Gone quiet</h1>
+    <p class="text-body-secondary mb-0">Active applications with no activity of any kind (no status change, edit, interview or completed reminder) for {{ days }}+ days, and no interview booked.</p></div>
+  <form class="d-flex gap-2 align-items-center" method="get"><label class="small text-nowrap" for="days">Days without activity</label>
+    <input class="form-control" style="width: 6rem" id="days" name="days" type="number" min="1" value="{{ days }}"><button class="btn btn-outline-secondary" type="submit">Show</button></form>
+</div>
+{% if apps %}
+<div class="card"><div class="table-responsive"><table class="table mb-0">
+  <thead><tr><th>Application</th><th>Status</th><th>Applied</th><th>Last activity</th><th>Days quiet</th><th></th></tr></thead>
+  <tbody>
+  {% for a in apps %}
+    <tr><td><a class="fw-semibold" href="{{ url_for('applications.detail', application_id=a.application_id) }}">{{ a.company_name }}</a><div class="small text-body-secondary">{{ a.title }}</div></td>
+      <td>{{ a.status_label }}</td><td class="text-nowrap">{{ a.applied_date|dmy }}</td><td class="text-nowrap">{{ a.last_activity_at|localtime('%d %b %Y') }}</td>
+      <td><span class="badge text-bg-warning">{{ a.days_inactive }}</span></td>
+      <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('applications.detail', application_id=a.application_id) }}#reminders">Follow up</a></td></tr>
+  {% endfor %}
+  </tbody></table></div></div>
+{% else %}{{ m.empty('emoji-smile', 'Nothing has gone quiet. Nice.') }}{% endif %}
+{% endblock %}

@@ -1,0 +1,330 @@
+erDiagram
+    %% ===================== LOOKUP / REFERENCE =====================
+    countries {
+        char country_code PK "ISO 3166-1 alpha-2"
+        varchar name UK
+    }
+    currencies {
+        char currency_code PK "ISO 4217"
+        varchar name
+        varchar symbol
+        decimal usd_rate "USD per 1 unit"
+        date rate_as_of
+    }
+    pay_periods {
+        tinyint pay_period_id PK
+        varchar code UK "hourly..yearly"
+        varchar label
+        decimal annual_multiplier "2080, 52, 12, 1"
+    }
+    industries {
+        smallint industry_id PK
+        varchar name UK
+    }
+    skill_categories {
+        smallint skill_category_id PK
+        varchar name UK
+    }
+    employment_types {
+        tinyint employment_type_id PK
+        varchar code UK
+        varchar label
+    }
+    work_modes {
+        tinyint work_mode_id PK
+        varchar code UK "onsite, hybrid, remote"
+        varchar label
+    }
+    experience_levels {
+        tinyint experience_level_id PK
+        varchar code UK
+        varchar label
+        tinyint seniority_rank UK
+    }
+    application_statuses {
+        tinyint status_id PK
+        varchar code UK
+        varchar label
+        tinyint sort_order UK "kanban column order"
+        tinyint funnel_stage "NULL = not a funnel step"
+        enum outcome "in_progress, success, closed"
+        char color_hex
+    }
+    status_transitions {
+        tinyint from_status_id PK, FK
+        tinyint to_status_id PK, FK
+    }
+    application_channels {
+        tinyint channel_id PK
+        varchar code UK "referral, job_board, ..."
+        varchar label
+    }
+    interview_types {
+        tinyint interview_type_id PK
+        varchar code UK
+        varchar label
+    }
+
+    %% ===================== JOB MARKET (shared) =====================
+    locations {
+        int location_id PK
+        varchar city UK "UK = (country_code, state_region, city)"
+        varchar state_region UK "'' when none"
+        char country_code FK, UK
+    }
+    companies {
+        int company_id PK
+        varchar name
+        varchar name_normalized UK "dedupe key"
+        smallint industry_id FK
+        int hq_location_id FK
+        enum company_size
+        varchar website_url
+        text description
+        datetime created_at
+        datetime updated_at
+    }
+    platforms {
+        smallint platform_id PK
+        varchar name UK
+        varchar base_url
+    }
+    job_postings {
+        int job_id PK
+        int company_id FK
+        int location_id FK
+        smallint platform_id FK, UK "UK = (platform_id, external_ref)"
+        varchar external_ref UK
+        varchar title "FULLTEXT(title, description)"
+        mediumtext description
+        tinyint employment_type_id FK
+        tinyint work_mode_id FK
+        tinyint experience_level_id FK
+        decimal salary_min "CHECK min <= max"
+        decimal salary_max
+        char currency_code FK
+        tinyint pay_period_id FK
+        date posted_date
+        date expiry_date "CHECK >= posted_date"
+        datetime closed_at "NULL = open"
+        varchar source_url
+        datetime created_at
+        datetime updated_at
+    }
+    skills {
+        int skill_id PK
+        varchar name UK
+        smallint skill_category_id FK
+    }
+    job_skills {
+        int job_id PK, FK
+        int skill_id PK, FK
+        boolean is_required
+    }
+
+    %% ===================== USERS & PROFILES (private) =====================
+    users {
+        int user_id PK
+        varchar full_name
+        varchar email UK "case-insensitive collation"
+        varchar password_hash "werkzeug scrypt/pbkdf2"
+        varchar phone "E.164 CHECK"
+        varchar university
+        varchar degree
+        smallint graduation_year "CHECK 1950-2100"
+        int location_id FK
+        varchar timezone "IANA name"
+        boolean is_active
+        datetime last_login_at
+        datetime created_at
+        datetime updated_at
+        datetime deleted_at
+    }
+    user_preferences {
+        int user_id PK, FK
+        decimal desired_salary_min
+        char currency_code FK
+        tinyint pay_period_id FK
+        int preferred_location_id FK
+        tinyint work_mode_id FK
+        tinyint employment_type_id FK
+        tinyint experience_level_id FK
+        boolean willing_to_relocate
+        datetime updated_at
+    }
+    user_skills {
+        int user_id PK, FK
+        int skill_id PK, FK
+        tinyint proficiency "CHECK 1-5"
+        decimal years_experience
+    }
+    resumes {
+        int resume_id PK
+        int user_id FK, UK "UK = (user_id, title)"
+        varchar title UK
+        varchar version_label
+        varchar file_path
+        boolean is_default "one default per user"
+        datetime uploaded_at
+        datetime updated_at
+        datetime deleted_at
+    }
+    saved_jobs {
+        int user_id PK, FK
+        int job_id PK, FK
+        datetime saved_at
+        varchar note
+    }
+    contacts {
+        int contact_id PK
+        int user_id FK, UK "UK = (user_id, email)"
+        int company_id FK
+        varchar full_name
+        varchar job_title
+        varchar email UK
+        varchar phone
+        varchar linkedin_url
+        text notes
+        datetime created_at
+        datetime updated_at
+        datetime deleted_at
+    }
+
+    %% ===================== APPLICATION TRACKING (private) =====================
+    applications {
+        int application_id PK
+        int user_id FK, UK "UK = (user_id, job_id): no double applying"
+        int job_id FK, UK
+        int resume_id FK
+        tinyint status_id FK "current status (controlled redundancy)"
+        tinyint channel_id FK
+        int referral_contact_id FK
+        date applied_date
+        tinyint priority "CHECK 1-5"
+        text cover_letter
+        text notes "one editable value"
+        datetime created_at
+        datetime updated_at
+        datetime deleted_at
+    }
+    application_status_history {
+        bigint history_id PK
+        int application_id FK
+        tinyint from_status_id FK "NULL on first row"
+        tinyint to_status_id FK
+        datetime changed_at
+        varchar change_note
+    }
+    interviews {
+        int interview_id PK
+        int application_id FK, UK "UK = (application_id, round_no)"
+        tinyint round_no UK "CHECK 1-20"
+        tinyint interview_type_id FK
+        enum mode "onsite, video, phone"
+        datetime scheduled_at
+        smallint duration_minutes "CHECK 5-600"
+        varchar location_or_link
+        enum outcome "pending, passed, failed, cancelled, no_show"
+        text feedback
+        datetime created_at
+        datetime updated_at
+    }
+    interview_contacts {
+        int interview_id PK, FK
+        int contact_id PK, FK
+        enum participant_role "interviewer, panelist, recruiter, coordinator"
+    }
+    offers {
+        int offer_id PK
+        int application_id FK, UK "1:0..1"
+        decimal base_salary "CHECK > 0"
+        char currency_code FK
+        tinyint pay_period_id FK
+        decimal signing_bonus
+        decimal annual_bonus_pct "CHECK 0-100"
+        varchar equity_description
+        text benefits_summary
+        date received_date
+        date start_date "CHECK >= received_date"
+        date response_deadline "CHECK >= received_date"
+        datetime created_at
+        datetime updated_at
+    }
+    reminders {
+        int reminder_id PK
+        int user_id FK
+        int application_id FK "exclusive arc with interview_id"
+        int interview_id FK
+        enum reminder_type
+        varchar title
+        datetime due_at
+        datetime completed_at "NULL = open"
+        enum created_by "user, system"
+        datetime created_at
+        datetime updated_at
+    }
+    audit_log {
+        bigint audit_id PK
+        varchar table_name
+        varchar row_pk
+        enum action "INSERT, UPDATE, DELETE"
+        int actor_user_id "no FK: log outlives users"
+        varchar db_user
+        json old_values
+        json new_values
+        datetime logged_at
+    }
+
+    %% ===================== RELATIONSHIPS =====================
+    countries         ||--o{ locations          : "contains"
+    locations         |o--o{ companies          : "is HQ of"
+    locations         |o--o{ job_postings       : "is location of"
+    locations         |o--o{ users              : "is home of"
+    locations         |o--o{ user_preferences   : "is preferred by"
+    industries        |o--o{ companies          : "classifies"
+    companies         ||--o{ job_postings       : "posts"
+    companies         |o--o{ contacts           : "employs"
+    platforms         |o--o{ job_postings       : "lists"
+    employment_types  |o--o{ job_postings       : "types"
+    work_modes        |o--o{ job_postings       : "types"
+    experience_levels |o--o{ job_postings       : "types"
+    currencies        |o--o{ job_postings       : "prices"
+    pay_periods       |o--o{ job_postings       : "periodises"
+    currencies        ||--o{ offers             : "prices"
+    pay_periods       ||--o{ offers             : "periodises"
+    skill_categories  |o--o{ skills             : "groups"
+    job_postings      ||--o{ job_skills         : "requires"
+    skills            ||--o{ job_skills         : "is required by"
+    users             ||--o{ user_skills        : "has"
+    skills            ||--o{ user_skills        : "is held in"
+    users             ||--o| user_preferences   : "configures"
+    currencies        |o--o{ user_preferences   : "is preferred currency of"
+    pay_periods       |o--o{ user_preferences   : "is preferred pay period of"
+    work_modes        |o--o{ user_preferences   : "is preferred work mode of"
+    employment_types  |o--o{ user_preferences   : "is preferred type of"
+    experience_levels |o--o{ user_preferences   : "is preferred level of"
+    users             ||--o{ resumes            : "owns"
+    users             ||--o{ saved_jobs         : "bookmarks"
+    job_postings      ||--o{ saved_jobs         : "is saved in"
+    users             ||--o{ contacts           : "keeps"
+    users             ||--o{ applications       : "submits"
+    job_postings      ||--o{ applications       : "receives"
+    resumes           |o--o{ applications       : "is used in"
+    contacts          |o--o{ applications       : "refers"
+    application_channels |o--o{ applications    : "is channel of"
+    application_statuses ||--o{ applications    : "is current status of"
+    application_statuses ||--o{ status_transitions : "from"
+    application_statuses ||--o{ status_transitions : "to"
+    status_transitions   |o--o{ application_status_history : "authorises"
+    application_statuses |o--o{ application_status_history : "is from_status of"
+    application_statuses ||--o{ application_status_history : "is to_status of"
+    applications      ||--|{ application_status_history : "logs"
+    applications      ||--o{ interviews         : "schedules"
+    interview_types   ||--o{ interviews         : "types"
+    interviews        ||--o{ interview_contacts : "involves"
+    contacts          ||--o{ interview_contacts : "participates in"
+    applications      ||--o| offers             : "results in"
+    users             ||--o{ reminders          : "owns"
+    applications      |o--o{ reminders          : "is subject of"
+    interviews        |o--o{ reminders          : "is subject of"
+

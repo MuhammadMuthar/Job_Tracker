@@ -1,0 +1,46 @@
+# Deliverable 17 - daily housekeeping when the host's event scheduler is OFF
+# (Deliverable 8, 8.4, option C). Only needed then: with the scheduler ON the
+# database runs the same jobs itself, and you can delete this file.
+#
+# One-time set-up (repository owner): Settings -> Secrets and variables ->
+# Actions -> New repository secret, for each of:
+#   DB_HOST, DB_PORT, DB_NAME      from the host's console
+#   JOBS_DB_PASSWORD               jt_jobs's password, printed once by 07_security.sql
+#   DB_CA_PEM (optional)           the text of the host's CA file (Aiven: ca.pem)
+# The account is jt_jobs, which may ONLY run sp_run_housekeeping, so a leaked
+# secret cannot read or change any data.
+#
+# GitHub may delay scheduled runs by some minutes, and pauses them in a repository
+# with no commits for 60 days. "Run workflow" on the Actions tab runs it at once.
+name: Database housekeeping
+
+on:
+  schedule:
+    - cron: "15 0 * * *"          # 00:15 UTC = 05:15 in Pakistan, the same time as ev_expire_postings
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  housekeeping:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install mysql-connector-python==9.1.0
+      - name: Write the CA file (only if the secret is set)
+        env:
+          DB_CA_PEM: ${{ secrets.DB_CA_PEM }}
+        run: |
+          if [ -n "$DB_CA_PEM" ]; then printf '%s\n' "$DB_CA_PEM" > "$RUNNER_TEMP/ca.pem"; echo "DB_SSL_CA=$RUNNER_TEMP/ca.pem" >> "$GITHUB_ENV"; fi
+      - name: CALL sp_run_housekeeping() as jt_jobs
+        env:
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_PORT: ${{ secrets.DB_PORT }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+          JOBS_DB_PASSWORD: ${{ secrets.JOBS_DB_PASSWORD }}
+        run: python ops/call_housekeeping.py

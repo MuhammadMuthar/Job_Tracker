@@ -1,0 +1,78 @@
+{# Small building blocks shared by the screens. A field shows what the user typed
+   before a failed POST (`old`, 13.1 C8), otherwise the value from the database. #}
+
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro val(name, value) -%}
+  {{ old.get(name, value if value is not none else '') }}
+{%- endmacro %}
+
+{% macro field(name, label, value=none, type='text', required=false, help=none, col='col-12', attrs='') %}
+<div class="{{ col }}">
+  <label class="form-label" for="f-{{ name }}">{{ label }}{% if required %} <span class="text-danger">*</span>{% endif %}</label>
+  <input class="form-control" id="f-{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ val(name, value) }}" {{ 'required' if required }} {{ attrs|safe }}>
+  {% if help %}<div class="form-text">{{ help }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro textarea(name, label, value=none, rows=3, col='col-12') %}
+<div class="{{ col }}">
+  <label class="form-label" for="f-{{ name }}">{{ label }}</label>
+  <textarea class="form-control" id="f-{{ name }}" name="{{ name }}" rows="{{ rows }}">{{ val(name, value) }}</textarea>
+</div>
+{% endmacro %}
+
+{% macro select(name, label, options, value=none, blank='—', col='col-12', required=false) %}
+{% set current = old.get(name, value)|string %}
+<div class="{{ col }}">
+  <label class="form-label" for="f-{{ name }}">{{ label }}{% if required %} <span class="text-danger">*</span>{% endif %}</label>
+  <select class="form-select" id="f-{{ name }}" name="{{ name }}" {{ 'required' if required }}>
+    {% if blank is not none %}<option value="">{{ blank }}</option>{% endif %}
+    {% for o in options %}<option value="{{ o.id }}" {{ 'selected' if o.id|string == current }}>{{ o.label }}</option>{% endfor %}
+  </select>
+</div>
+{% endmacro %}
+
+{% macro status_badge(label, color) -%}
+  <span class="badge badge-status" style="background: {{ color }}">{{ label }}</span>
+{%- endmacro %}
+
+{% macro match_pill(pct) -%}
+  {% if pct is none %}<span class="badge text-bg-light match-pill" title="This job lists no skills">n/a</span>
+  {% else %}{% set p = pct|float %}
+  <span class="badge match-pill {{ 'text-bg-success' if p >= 70 else ('text-bg-warning' if p >= 40 else 'text-bg-secondary') }}" title="Skill match">{{ '%.0f'|format(p) }}%</span>
+  {% endif %}
+{%- endmacro %}
+
+{% macro priority(p) -%}
+  <span class="priority-dots" title="Priority {{ p }} of 5">{{ '●' * p }}<span class="text-body-tertiary">{{ '●' * (5 - p) }}</span></span>
+{%- endmacro %}
+
+{% macro empty(icon, text, action_url=none, action_label=none) %}
+<div class="text-center text-body-secondary py-5">
+  <i class="bi bi-{{ icon }} display-6 d-block mb-2"></i>
+  <p class="mb-3">{{ text }}</p>
+  {% if action_url %}<a class="btn btn-primary" href="{{ action_url }}">{{ action_label }}</a>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro post_button(url, label, cls='btn btn-sm btn-outline-secondary', icon=none, confirm=none) %}
+<form method="post" action="{{ url }}" class="d-inline" {% if confirm %}data-confirm="{{ confirm }}"{% endif %}>
+  {{ csrf() }}<button class="{{ cls }}" type="submit">{% if icon %}<i class="bi bi-{{ icon }}"></i> {% endif %}{{ label }}</button>
+</form>
+{% endmacro %}
+
+{# The fields shared by "Apply" and "Edit application" (sp_apply_to_job / sp_update_application). #}
+{% macro application_fields(resumes, contacts, app=none) %}
+{% set resume_opts = [] %}{% for r in resumes %}{% set _ = resume_opts.append({'id': r.resume_id, 'label': r.title ~ (' ' ~ r.version_label if r.version_label else '') ~ (' (default)' if r.is_default else '')}) %}{% endfor %}
+{% set contact_opts = [] %}{% for c in contacts %}{% set _ = contact_opts.append({'id': c.contact_id, 'label': c.full_name ~ (' · ' ~ c.company_name if c.company_name else '')}) %}{% endfor %}
+<div class="row g-3">
+  {{ select('resume_id', 'Resume', resume_opts, app.resume_id if app else none, blank='My default resume' if not app else '—', col='col-md-6') }}
+  {{ select('channel_id', 'How did you apply?', lookups().channels, app.channel_id if app else none, blank='Job board (default)' if not app else '—', col='col-md-6') }}
+  {{ select('referral_contact_id', 'Referred by', contact_opts, app.referral_contact_id if app else none, blank='Nobody', col='col-md-6') }}
+  {{ field('applied_date', 'Applied on', app.applied_date.isoformat() if app else none, type='date', col='col-md-3', help='Empty means today' if not app else none) }}
+  {{ select('priority', 'Priority', [{'id': 5, 'label': '5 · top'}, {'id': 4, 'label': '4'}, {'id': 3, 'label': '3 · normal'}, {'id': 2, 'label': '2'}, {'id': 1, 'label': '1 · low'}], app.priority if app else 3, blank=none, col='col-md-3') }}
+  {{ textarea('cover_letter', 'Cover letter', app.cover_letter if app else none, rows=6) }}
+  {{ textarea('notes', 'Notes', app.notes if app else none) }}
+</div>
+{% endmacro %}

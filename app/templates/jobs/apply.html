@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Apply{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+  <h1 class="h3">Log your application</h1>
+  <p class="text-body-secondary"><a href="{{ url_for('jobs.detail', job_id=job.job_id) }}">{{ job.title }}</a> · {{ job.company_name }}</p>
+  {% if not resumes %}<div class="alert alert-info">You have no resume yet. You can still apply, or <a href="{{ url_for('profile.index', tab='resumes') }}">upload one first</a>.</div>{% endif %}
+  <form class="card p-4" method="post" action="{{ url_for('jobs.apply_post', job_id=job.job_id) }}">
+    {{ m.csrf() }}
+    {{ m.application_fields(resumes, contacts) }}
+    <div class="d-flex justify-content-end gap-2 mt-4">
+      <a class="btn btn-outline-secondary" href="{{ url_for('jobs.detail', job_id=job.job_id) }}">Cancel</a>
+      <button class="btn btn-primary" type="submit"><i class="bi bi-send"></i> Save application</button>
+    </div>
+  </form>
+</div></div>
+{% endblock %}

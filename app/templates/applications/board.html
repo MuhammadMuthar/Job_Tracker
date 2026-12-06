@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Applications{% endblock %}
+{% block container %}container-fluid px-lg-4{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h1 class="h3 mb-0">My applications <span class="text-body-secondary fs-6">{{ apps|length }}</span></h1>
+  <div class="d-flex flex-wrap gap-2">
+    <div class="btn-group" role="group" aria-label="View">
+      <a class="btn btn-outline-secondary {{ 'active' if view == 'board' }}" href="{{ url_for('applications.board') }}"><i class="bi bi-kanban"></i> Board</a>
+      <a class="btn btn-outline-secondary {{ 'active' if view == 'list' }}" href="{{ url_for('applications.board', view='list') }}"><i class="bi bi-list-ul"></i> List</a>
+    </div>
+    <a class="btn btn-outline-warning" href="{{ url_for('applications.stale') }}"><i class="bi bi-hourglass-split"></i> Gone quiet</a>
+    <a class="btn btn-primary" href="{{ url_for('jobs.search') }}"><i class="bi bi-plus-lg"></i> New</a>
+  </div>
+</div>
+
+{% if not apps and not status %}
+  {{ m.empty('kanban', 'No applications yet. Find a job and log your first one.', url_for('jobs.search'), 'Search jobs') }}
+{% elif view == 'board' %}
+<p class="small text-body-secondary"><i class="bi bi-arrows-move"></i> Drag a card to change its status. While you drag, the columns you can move to are outlined. The database checks every move: if one is not allowed, you will see why and the card goes back.</p>
+<div id="kanban" class="kanban">
+  {% for s in lookups().statuses %}
+  <section class="kanban-col" style="--col-color: {{ s.color_hex }}" aria-label="{{ s.label }}">
+    <div class="kanban-col-header"><span><span class="status-dot" style="background: {{ s.color_hex }}"></span>{{ s.label }}</span>
+      <span class="badge text-bg-light kanban-count">{{ columns.get(s.status_id, [])|length }}</span></div>
+    <div class="kanban-list" data-status-id="{{ s.status_id }}">
+      {% for a in columns.get(s.status_id, []) %}
+      <article class="kanban-card" data-id="{{ a.application_id }}" style="--card-color: {{ a.status_color }}">
+        <a class="title d-block text-decoration-none text-body" href="{{ url_for('applications.detail', application_id=a.application_id) }}">{{ a.company_name }}</a>
+        <div class="small">{{ a.title }}</div>
+        <div class="meta d-flex justify-content-between mt-1"><span>{{ m.priority(a.priority) }}</span><span title="Applied">{{ a.applied_date|dmy }}</span></div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</div>
+<script id="kanban-moves" type="application/json">{{ moves|tojson }}</script>
+{% else %}
+<form class="row g-2 mb-3" method="get"><input type="hidden" name="view" value="list">
+  <div class="col-sm-4 col-lg-3"><select class="form-select" name="status" aria-label="Status" onchange="this.form.submit()"><option value="">All statuses</option>
+    {% for s in lookups().statuses %}<option value="{{ s.status_id }}" {{ 'selected' if status == s.status_id|string }}>{{ s.label }}</option>{% endfor %}</select></div>
+  <div class="col-sm-4 col-lg-3"><select class="form-select" name="sort" aria-label="Sort" onchange="this.form.submit()">
+    {% for key, label in [('priority', 'Priority'), ('applied', 'Applied date'), ('activity', 'Last activity'), ('company', 'Company')] %}<option value="{{ key }}" {{ 'selected' if sort == key }}>Sort: {{ label }}</option>{% endfor %}</select></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th>Company and role</th><th>Status</th><th>Priority</th><th>Applied</th><th>Last activity</th><th>Resume</th><th>Channel</th></tr></thead>
+  <tbody>
+  {% for a in apps %}
+  <tr>
+    <td><a class="fw-semibold" href="{{ url_for('applications.detail', application_id=a.application_id) }}">{{ a.company_name }}</a><div class="small text-body-secondary">{{ a.title }}</div></td>
+    <td>{{ m.status_badge(a.status_label, a.status_color) }}</td>
+    <td>{{ m.priority(a.priority) }}</td>
+    <td class="text-nowrap">{{ a.applied_date|dmy }}</td>
+    <td class="text-nowrap small">{{ a.last_activity_at|localtime('%d %b %Y') }}</td>
+    <td class="small">{{ a.resume_title or '' }} {{ a.resume_version or '' }}</td>
+    <td class="small">{{ a.channel or '' }}{% if a.referral_contact_name %} ({{ a.referral_contact_name }}){% endif %}</td>
+  </tr>
+  {% else %}<tr><td colspan="7" class="text-center text-body-secondary py-4">No applications with this status.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if view == 'board' %}
+<script src="{{ url_for('static', filename='vendor/Sortable.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/kanban.js') }}"></script>
+{% endif %}
+{% endblock %}

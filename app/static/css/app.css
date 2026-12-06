@@ -1,0 +1,53 @@
+/* Job Tracker: small additions on top of Bootstrap 5. Colours of statuses come
+   from the database (application_statuses.color_hex), not from this file. */
+:root {
+  --jt-surface: #f6f7fb;
+  --jt-card-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .10);
+}
+body { background: var(--jt-surface); }
+main { padding-bottom: 4rem; }
+.navbar-brand .bi { color: #20c997; }
+.card { border: 0; box-shadow: var(--jt-card-shadow); }
+.card-header { background: #fff; font-weight: 600; }
+.stat-card .stat-value { font-size: 1.9rem; font-weight: 700; line-height: 1.1; }
+.stat-card .stat-label { color: #6c757d; font-size: .85rem; text-transform: uppercase; letter-spacing: .03em; }
+.stat-card .bi { font-size: 1.6rem; opacity: .35; }
+.status-dot { display: inline-block; width: .65rem; height: .65rem; border-radius: 50%; margin-right: .35rem; vertical-align: baseline; }
+.badge-status { color: #fff; font-weight: 500; }
+.match-pill { min-width: 3.4rem; }
+.table > :not(caption) > * > * { vertical-align: middle; }
+.text-truncate-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.job-description { white-space: pre-wrap; max-height: 28rem; overflow: auto; }
+
+/* ---- Kanban board ---- */
+.kanban { display: flex; gap: .75rem; overflow-x: auto; padding-bottom: 1rem; align-items: flex-start; }
+.kanban-col { flex: 0 0 15rem; background: #eef0f5; border-radius: .6rem; display: flex; flex-direction: column; max-height: 75vh; transition: opacity .15s, outline-color .15s; outline: 2px dashed transparent; }
+.kanban-col-header { padding: .6rem .75rem; font-weight: 600; border-top: 4px solid var(--col-color, #adb5bd); border-radius: .6rem .6rem 0 0; display: flex; justify-content: space-between; align-items: center; }
+.kanban-list { padding: .4rem; min-height: 4rem; overflow-y: auto; flex: 1; }
+.kanban-card { background: #fff; border-radius: .45rem; padding: .55rem .65rem; margin-bottom: .45rem; box-shadow: var(--jt-card-shadow); cursor: grab; border-left: 4px solid var(--card-color, #adb5bd); }
+.kanban-card:active { cursor: grabbing; }
+.kanban-card .title { font-weight: 600; font-size: .92rem; }
+.kanban-card .meta { font-size: .78rem; color: #6c757d; }
+.kanban-ghost { opacity: .35; }
+/* While dragging: columns the status graph allows are outlined, the others faded.
+   This is only a HINT: a drop anywhere still goes to the database, which decides. */
+.kanban.dragging .kanban-col.allowed { outline-color: #198754; }
+.kanban.dragging .kanban-col.not-allowed { opacity: .45; }
+.priority-dots { letter-spacing: -.1em; color: #fd7e14; }
+
+/* ---- timeline on the application page ---- */
+.timeline { list-style: none; padding-left: 1rem; border-left: 2px solid #dee2e6; }
+.timeline li { position: relative; padding: 0 0 .9rem .9rem; }
+.timeline li::before { content: ""; position: absolute; left: -1.43rem; top: .3rem; width: .8rem; height: .8rem; border-radius: 50%; background: var(--dot, #0d6efd); border: 2px solid #fff; }
+
+/* ---- calendar ---- */
+#calendar { background: #fff; padding: 1rem; border-radius: .6rem; box-shadow: var(--jt-card-shadow); }
+.fc .fc-toolbar-title { font-size: 1.25rem; }
+
+/* ---- toasts ---- */
+#toasts { z-index: 1090; }
+
+@media (max-width: 576px) {
+  .kanban-col { flex-basis: 85vw; }
+  .stat-card .stat-value { font-size: 1.5rem; }
+}
