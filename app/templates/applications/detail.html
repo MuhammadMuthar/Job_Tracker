@@ -7,18 +7,19 @@
 <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ url_for('applications.board') }}">Applications</a></li><li class="breadcrumb-item active" aria-current="page">{{ app.company_name }}</li></ol></nav>
 
 {# ---------------- header (set 1) ---------------- #}
-<div class="card mb-3"><div class="card-body d-flex flex-wrap justify-content-between gap-3">
-  <div>
-    <h1 class="h3 mb-1">{{ app.title }}</h1>
+<div class="card mb-3"><div class="card-body d-flex flex-wrap justify-content-between gap-3 p-4">
+  <div class="d-flex gap-3 align-items-start min-w-0">{{ m.logo(app.company_name) }}<div class="min-w-0">
+    <div class="eyebrow mb-2">Application</div>
+    <h1 class="h3 mb-1" style="letter-spacing: -.03em">{{ app.title }}<span class="accent-dot">.</span></h1>
     <div class="text-body-secondary mb-2"><a href="{{ url_for('jobs.detail', job_id=app.job_id) }}">{{ app.company_name }}</a>{% if app.city %} · {{ app.city }}, {{ app.country_code }}{% endif %}{% if app.work_mode %} · {{ app.work_mode }}{% endif %}</div>
-    <div class="d-flex flex-wrap gap-3 small">
+    <div class="d-flex flex-wrap gap-3 small text-body-secondary align-items-center">
       <span>{{ m.status_badge(app.status_label, app.status_color) }}</span>
       <span>{{ m.priority(app.priority) }}</span>
       <span><i class="bi bi-calendar-check"></i> Applied {{ app.applied_date|dmy }} ({{ app.days_since_applied }} days ago)</span>
       {% if app.resume_title %}<span><i class="bi bi-file-earmark-person"></i> {{ app.resume_title }} {{ app.resume_version or '' }}</span>{% endif %}
       {% if app.channel %}<span><i class="bi bi-signpost"></i> {{ app.channel }}{% if app.referral_contact_name %}, referred by {{ app.referral_contact_name }}{% endif %}</span>{% endif %}
     </div>
-  </div>
+  </div></div>
   <div class="d-flex flex-column gap-2" style="min-width: 16rem">
     {% if moves %}
     <form method="post" action="{{ url_for('applications.status', application_id=app.application_id) }}" class="input-group">
@@ -155,7 +156,7 @@
     <div class="card mb-3" id="history"><div class="card-header">Status history</div><div class="card-body">
       <ul class="timeline mb-3">
         {% for h in timeline %}
-        <li style="--dot: {{ h.to_color }}"><div><strong>{{ h.to_status }}</strong>{% if h.from_status %} <span class="text-body-secondary small">from {{ h.from_status }}</span>{% endif %}</div>
+        <li style="--dot: {{ h.to_color|tone }}"><div><strong>{{ h.to_status }}</strong>{% if h.from_status %} <span class="text-body-secondary small">from {{ h.from_status }}</span>{% endif %}</div>
           <div class="small text-body-secondary">{{ h.changed_at|localtime }}</div>{% if h.change_note %}<div class="small">“{{ h.change_note }}”</div>{% endif %}</li>
         {% endfor %}
       </ul>

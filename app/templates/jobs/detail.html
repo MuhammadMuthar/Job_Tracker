@@ -5,9 +5,11 @@
 <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ url_for('jobs.search') }}">Jobs</a></li><li class="breadcrumb-item active" aria-current="page">{{ job.title }}</li></ol></nav>
 <div class="row g-3">
   <div class="col-lg-8">
-    <div class="card"><div class="card-body">
-      <h1 class="h3">{{ job.title }}</h1>
-      <p class="text-body-secondary mb-2">{{ job.company_name }}{% if job.industry_name %} · {{ job.industry_name }}{% endif %}{% if job.city %} · {{ job.city }}{% if job.state_region %}, {{ job.state_region }}{% endif %}, {{ job.country_code }}{% endif %}</p>
+    <div class="card"><div class="card-body p-4">
+      <div class="d-flex gap-3 align-items-start mb-3">{{ m.logo(job.company_name) }}
+      <div class="min-w-0"><div class="eyebrow mb-2">Job posting</div>
+      <h1 class="h3 mb-1" style="letter-spacing: -.03em">{{ job.title }}</h1>
+      <p class="text-body-secondary mb-0">{{ job.company_name }}{% if job.industry_name %} · {{ job.industry_name }}{% endif %}{% if job.city %} · {{ job.city }}{% if job.state_region %}, {{ job.state_region }}{% endif %}, {{ job.country_code }}{% endif %}</p></div></div>
       <div class="d-flex flex-wrap gap-1 mb-3">
         {% if job.closed_at is defined and job.closed_at %}<span class="badge text-bg-secondary">Closed {{ job.closed_at|localtime('%d %b %Y') }}</span>{% endif %}
         {% for v in [job.work_mode, job.experience_level, job.employment_type] if v %}<span class="badge text-bg-light">{{ v }}</span>{% endfor %}
@@ -16,7 +18,7 @@
       </div>
       <p class="small text-body-secondary mb-3">Posted {{ job.posted_date|dmy }}{% if job.expiry_date %} · closes {{ job.expiry_date|dmy }}{% endif %}{% if job.platform_name %} · via {{ job.platform_name }}{% endif %}
         {% if job.source_url %} · <a href="{{ job.source_url }}" target="_blank" rel="noopener noreferrer">original posting <i class="bi bi-box-arrow-up-right"></i></a>{% endif %}</p>
-      <h2 class="h6">Description</h2>
+      <div class="eyebrow mb-2 mt-2">Description</div>
       {% if description %}<div class="job-description border rounded p-3 bg-body-tertiary">{{ description }}</div>
       {% else %}<p class="text-body-secondary">No description was imported for this posting.</p>{% endif %}
     </div></div>
@@ -42,7 +44,7 @@
         {% if match %}<p class="small text-body-secondary">You have {{ match.required_have }} of {{ match.required_total }} required and {{ match.optional_have }} of {{ match.optional_total }} optional skills. Required skills count double.</p>{% endif %}
         <ul class="list-unstyled mb-0">
           {% for s in skills %}
-          <li class="d-flex justify-content-between py-1 border-bottom">
+          <li class="d-flex justify-content-between py-2 border-bottom">
             <span>{% if s.i_have_it %}<i class="bi bi-check-circle-fill text-success"></i>{% else %}<i class="bi bi-circle text-body-tertiary"></i>{% endif %} {{ s.skill_name }}</span>
             <span class="small text-body-secondary">{{ 'required' if s.is_required else 'nice to have' }}</span></li>
           {% else %}<li class="text-body-secondary">This posting lists no skills, so no match can be computed.</li>{% endfor %}

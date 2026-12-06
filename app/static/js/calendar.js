@@ -11,6 +11,9 @@ document.addEventListener("DOMContentLoaded", () => {
     firstDay: 1,
     nowIndicator: true,
     height: "auto",
+    dayMaxEvents: 3,
+    eventTimeFormat: { hour: "2-digit", minute: "2-digit", hour12: false },
+    buttonText: { today: "Today", month: "Month", week: "Week", list: "List" },
     events: { url: "/api/calendar", failure: () => JT.toast("Could not load the calendar.", "danger") },
     eventDidMount: info => {
       const p = info.event.extendedProps;

@@ -100,7 +100,7 @@
 | E3 | POST `/interviews/<id>/interviewers` | `interviewer_ids[]` | `sp_set_interview_contacts(uid, id, json.dumps(ids))` | Replaces the list | 5011, 5021 |
 | E4 | POST `/interviews/<id>/outcome` | `outcome` (`passed`, `failed`, `cancelled`, `no_show`), `feedback` | `sp_record_interview_outcome(uid, id, outcome, feedback)` | Doesn't change the application status (a failed round 1 isn't always a rejection). The page then suggests a status move | 5023, 5021 |
 | E5 | GET `/calendar` | | (none) | The FullCalendar page | |
-| E6 | GET `/api/calendar` | `start`, `end` (ISO dates that FullCalendar sends) | `v_interview_calendar WHERE user_id = uid AND start_at < %(end)s AND end_at >= %(start)s`, plus `v_reminders WHERE user_id = uid AND completed_at IS NULL AND due_at BETWEEN …` | A JSON array of events `{id, title, start, end, url, color}`. Interviews are blue and link to D3; reminders are amber | |
+| E6 | GET `/api/calendar` | `start`, `end` (ISO dates that FullCalendar sends) | `v_interview_calendar WHERE user_id = uid AND start_at < %(end)s AND end_at >= %(start)s`, plus `v_reminders WHERE user_id = uid AND completed_at IS NULL AND due_at BETWEEN …` | A JSON array of events `{id, title, start, end, url, classNames}`. The class (`jt-ev-interview`, `jt-ev-muted`, `jt-ev-reminder`, `jt-ev-overdue`) picks the colour from the stylesheet, so it follows light and dark mode. Interviews are blue and link to D3; reminders are amber, overdue ones red | |
 
 ### F. Offers, reminders, contacts
 

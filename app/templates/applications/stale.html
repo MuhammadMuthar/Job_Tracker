@@ -2,20 +2,18 @@
 {% import "_macros.html" as m with context %}
 {% block title %}Gone quiet{% endblock %}
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-  <div><h1 class="h3 mb-0">Gone quiet</h1>
-    <p class="text-body-secondary mb-0">Active applications with no activity of any kind (no status change, edit, interview or completed reminder) for {{ days }}+ days, and no interview booked.</p></div>
+{% call m.page_header('Follow-ups', 'Gone quiet', 'Active applications with no activity of any kind (no status change, edit, interview or completed reminder) for ' ~ days ~ '+ days, and no interview booked.') %}
   <form class="d-flex gap-2 align-items-center" method="get"><label class="small text-nowrap" for="days">Days without activity</label>
     <input class="form-control" style="width: 6rem" id="days" name="days" type="number" min="1" value="{{ days }}"><button class="btn btn-outline-secondary" type="submit">Show</button></form>
-</div>
+{% endcall %}
 {% if apps %}
 <div class="card"><div class="table-responsive"><table class="table mb-0">
   <thead><tr><th>Application</th><th>Status</th><th>Applied</th><th>Last activity</th><th>Days quiet</th><th></th></tr></thead>
   <tbody>
   {% for a in apps %}
-    <tr><td><a class="fw-semibold" href="{{ url_for('applications.detail', application_id=a.application_id) }}">{{ a.company_name }}</a><div class="small text-body-secondary">{{ a.title }}</div></td>
-      <td>{{ a.status_label }}</td><td class="text-nowrap">{{ a.applied_date|dmy }}</td><td class="text-nowrap">{{ a.last_activity_at|localtime('%d %b %Y') }}</td>
-      <td><span class="badge text-bg-warning">{{ a.days_inactive }}</span></td>
+    <tr><td><div class="d-flex gap-3 align-items-center">{{ m.logo(a.company_name) }}<div><a class="fw-semibold" href="{{ url_for('applications.detail', application_id=a.application_id) }}">{{ a.company_name }}</a><div class="small text-body-secondary">{{ a.title }}</div></div></div></td>
+      <td>{{ m.status_badge(a.status_label, a.status_color) if a.status_color is defined else a.status_label }}</td><td class="text-nowrap">{{ a.applied_date|dmy }}</td><td class="text-nowrap">{{ a.last_activity_at|localtime('%d %b %Y') }}</td>
+      <td><span class="badge text-bg-warning tnum">{{ a.days_inactive }} days</span></td>
       <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('applications.detail', application_id=a.application_id) }}#reminders">Follow up</a></td></tr>
   {% endfor %}
   </tbody></table></div></div>

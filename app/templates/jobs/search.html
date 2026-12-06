@@ -2,12 +2,12 @@
 {% import "_macros.html" as m with context %}
 {% block title %}Search jobs{% endblock %}
 {% block content %}
-<h1 class="h3 mb-3">Search jobs</h1>
-<form class="card p-3 mb-3" method="get" action="{{ url_for('jobs.search') }}">
+{{ m.page_header('Discover', 'Search jobs', 'Every open posting in the database. Keywords use full-text search, and the title counts double.') }}
+<form class="card p-3 mb-4" method="get" action="{{ url_for('jobs.search') }}">
   <div class="row g-2 align-items-end">
     <div class="col-lg-4"><label class="form-label" for="q">Keywords</label>
-      <input class="form-control" id="q" name="q" value="{{ args.get('q', '') }}" placeholder="e.g. data analyst sql" autofocus>
-      <div class="form-text">Every word must match (FULLTEXT, title counts double).</div></div>
+      <input class="form-control" id="q" name="q" value="{{ args.get('q', '') }}" placeholder="e.g. data analyst sql" title="Every word must match" autofocus>
+</div>
     {% for key, label, opts in [('work_mode', 'Work mode', lookups().work_modes), ('level', 'Level', lookups().experience_levels), ('type', 'Type', lookups().employment_types)] %}
     <div class="col-6 col-lg-2"><label class="form-label" for="{{ key }}">{{ label }}</label>
       <select class="form-select" id="{{ key }}" name="{{ key }}"><option value="">Any</option>
@@ -27,9 +27,9 @@
   {% include "jobs/_job_list.html" %}
   {% set q = args.to_dict() %}
   <nav class="d-flex justify-content-between mt-3" aria-label="Pages">
-    {% if page > 1 %}{% set _ = q.update(page=page - 1) %}<a class="btn btn-outline-primary" href="{{ url_for('jobs.search', **q) }}">← Previous</a>{% else %}<span></span>{% endif %}
-    <span class="text-body-secondary align-self-center">Page {{ page }}</span>
-    {% if has_next %}{% set _ = q.update(page=page + 1) %}<a class="btn btn-outline-primary" href="{{ url_for('jobs.search', **q) }}">Next →</a>{% else %}<span></span>{% endif %}
+    {% if page > 1 %}{% set _ = q.update(page=page - 1) %}<a class="btn btn-outline-primary" href="{{ url_for('jobs.search', **q) }}"><i class="bi bi-arrow-left"></i> Previous</a>{% else %}<span></span>{% endif %}
+    <span class="text-body-secondary align-self-center font-mono small">Page {{ page }}</span>
+    {% if has_next %}{% set _ = q.update(page=page + 1) %}<a class="btn btn-outline-primary" href="{{ url_for('jobs.search', **q) }}">Next <i class="bi bi-arrow-right"></i></a>{% else %}<span></span>{% endif %}
   </nav>
 {% else %}
   {{ m.empty('search', 'No open jobs match these filters. Try fewer words or filters.') }}

@@ -1,74 +1,40 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-bs-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{% block title %}Job Tracker{% endblock %} · Job Tracker</title>
-  {# Libraries are served from static/vendor (exact versions, licences in LICENSES.txt),
+  {# Pick the theme before the first paint, so a dark-mode user never sees a white flash.
+     Saved choice first, then the operating system's setting. #}
+  <script>
+    (function () {
+      var t = null; try { t = localStorage.getItem("jt-theme"); } catch (e) {}
+      if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.setAttribute("data-bs-theme", t);
+    })();
+  </script>
+  <meta name="color-scheme" content="light dark">
+  {# Libraries and fonts are served from static/vendor (exact versions, licences in LICENSES.txt),
      so the demo works without internet. #}
+  <link rel="preload" href="{{ url_for('static', filename='vendor/fonts/inter-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
   {% block head %}{% endblock %}
 </head>
 <body>
+<div id="jt-progress" aria-hidden="true"></div>
 {% set ep = request.endpoint or '' %}
-{% if session.user_id %}
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow-sm">
-  <div class="container-fluid">
-    <a class="navbar-brand fw-semibold" href="{{ url_for('dashboard.index') }}"><i class="bi bi-briefcase-fill me-1"></i>Job Tracker</a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav" aria-controls="nav" aria-expanded="false" aria-label="Menu">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="nav">
-      <ul class="navbar-nav me-auto">
-        <li class="nav-item"><a class="nav-link {{ 'active' if ep == 'dashboard.index' }}" href="{{ url_for('dashboard.index') }}"><i class="bi bi-speedometer2 me-1"></i>Dashboard</a></li>
-        <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle {{ 'active' if ep.startswith('jobs.') }}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-search me-1"></i>Jobs</a>
-          <ul class="dropdown-menu">
-            <li><a class="dropdown-item" href="{{ url_for('jobs.search') }}">Search jobs</a></li>
-            <li><a class="dropdown-item" href="{{ url_for('jobs.recommended') }}">Jobs for you</a></li>
-            <li><a class="dropdown-item" href="{{ url_for('jobs.saved') }}">Saved jobs</a></li>
-          </ul>
-        </li>
-        <li class="nav-item"><a class="nav-link {{ 'active' if ep.startswith('applications.') }}" href="{{ url_for('applications.board') }}"><i class="bi bi-kanban me-1"></i>Applications</a></li>
-        <li class="nav-item"><a class="nav-link {{ 'active' if ep == 'interviews.calendar' }}" href="{{ url_for('interviews.calendar') }}"><i class="bi bi-calendar3 me-1"></i>Calendar</a></li>
-        <li class="nav-item"><a class="nav-link {{ 'active' if ep.startswith('reminders.') }}" href="{{ url_for('reminders.index') }}"><i class="bi bi-bell me-1"></i>Reminders
-          {% if overdue_count %}<span class="badge rounded-pill text-bg-danger" title="Overdue">{{ overdue_count }}</span>{% endif %}</a></li>
-        <li class="nav-item"><a class="nav-link {{ 'active' if ep.startswith('contacts.') }}" href="{{ url_for('contacts.index') }}"><i class="bi bi-people me-1"></i>Contacts</a></li>
-        <li class="nav-item"><a class="nav-link {{ 'active' if ep.startswith('offers.') }}" href="{{ url_for('offers.index') }}"><i class="bi bi-cash-coin me-1"></i>Offers</a></li>
-        <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle {{ 'active' if ep.startswith('insights.') }}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-graph-up me-1"></i>Analytics</a>
-          <ul class="dropdown-menu">
-            <li><a class="dropdown-item" href="{{ url_for('insights.index') }}">My insights</a></li>
-            <li><a class="dropdown-item" href="{{ url_for('insights.market') }}">Job market</a></li>
-          </ul>
-        </li>
-      </ul>
-      <ul class="navbar-nav">
-        <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-person-circle me-1"></i>{{ session.full_name }}</a>
-          <ul class="dropdown-menu dropdown-menu-end">
-            <li><a class="dropdown-item" href="{{ url_for('profile.index') }}"><i class="bi bi-gear me-2"></i>Profile and settings</a></li>
-            <li><hr class="dropdown-divider"></li>
-            <li><form method="post" action="{{ url_for('auth.logout') }}">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button class="dropdown-item" type="submit"><i class="bi bi-box-arrow-right me-2"></i>Log out</button></form></li>
-          </ul>
-        </li>
-      </ul>
-    </div>
-  </div>
-</nav>
-{% endif %}
 
-<main class="{% block container %}container-xl{% endblock %} pt-4">
+{% macro flashes() %}
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% for category, message in messages %}
       {# A message may carry an Undo action: "text|undo:/url" (see applications.delete). #}
       {% set text, _, undo = message.partition('|undo:') %}
-      <div class="alert alert-{{ category if category != 'message' else 'info' }} alert-dismissible fade show d-flex align-items-center gap-2" role="alert">
+      {% set cat = category if category != 'message' else 'info' %}
+      <div class="alert alert-{{ cat }} alert-dismissible fade show d-flex align-items-center gap-2 jt-flash" role="alert">
+        <i class="bi bi-{{ {'success': 'check-circle', 'danger': 'exclamation-octagon', 'warning': 'exclamation-triangle'}.get(cat, 'info-circle') }}"></i>
         <span>{{ text }}</span>
         {% if undo %}
           <form method="post" action="{{ undo }}" class="ms-2">
@@ -80,10 +46,99 @@
       </div>
     {% endfor %}
   {% endwith %}
-  {% block content %}{% endblock %}
-</main>
+{% endmacro %}
+
+{% macro theme_toggle() %}
+<button class="jt-icon-btn jt-theme-toggle" type="button" data-theme-toggle aria-label="Switch between light and dark mode" title="Light / dark (T)">
+  <i class="bi bi-moon-stars"></i><i class="bi bi-sun"></i>
+</button>
+{% endmacro %}
+
+{% if session.user_id %}
+{% macro nav_link(endpoint_test, url, icon, label, badge=none) %}
+  <a class="jt-nav-link {{ 'active' if endpoint_test }}" href="{{ url }}" {{ 'aria-current="page"'|safe if endpoint_test }}>
+    <i class="bi bi-{{ icon }}"></i><span>{{ label }}</span>
+    {% if badge %}<span class="jt-count" title="Overdue">{{ badge }}</span>{% endif %}
+  </a>
+{% endmacro %}
+<div class="jt-shell">
+  <aside class="jt-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar" aria-label="Main menu">
+    <div class="offcanvas-body">
+      <a class="jt-brand" href="{{ url_for('dashboard.index') }}"><span class="jt-mark">JT</span>Job Tracker</a>
+      <nav class="jt-nav">
+        <div class="jt-nav-group">
+          <div class="eyebrow">Workspace</div>
+          {{ nav_link(ep == 'dashboard.index', url_for('dashboard.index'), 'grid-1x2', 'Dashboard') }}
+          {{ nav_link(ep.startswith('applications.'), url_for('applications.board'), 'kanban', 'Applications') }}
+          {{ nav_link(ep == 'interviews.calendar', url_for('interviews.calendar'), 'calendar3', 'Calendar') }}
+          {{ nav_link(ep.startswith('reminders.'), url_for('reminders.index'), 'bell', 'Reminders', overdue_count) }}
+          {{ nav_link(ep.startswith('offers.'), url_for('offers.index'), 'cash-stack', 'Offers') }}
+        </div>
+        <div class="jt-nav-group">
+          <div class="eyebrow">Jobs</div>
+          {{ nav_link(ep in ('jobs.search', 'jobs.detail', 'jobs.apply'), url_for('jobs.search'), 'search', 'Search jobs') }}
+          {{ nav_link(ep == 'jobs.recommended', url_for('jobs.recommended'), 'stars', 'Jobs for you') }}
+          {{ nav_link(ep == 'jobs.saved', url_for('jobs.saved'), 'bookmark', 'Saved jobs') }}
+        </div>
+        <div class="jt-nav-group">
+          <div class="eyebrow">Network &amp; analytics</div>
+          {{ nav_link(ep.startswith('contacts.'), url_for('contacts.index'), 'people', 'Contacts') }}
+          {{ nav_link(ep == 'insights.index', url_for('insights.index'), 'graph-up-arrow', 'My insights') }}
+          {{ nav_link(ep == 'insights.market', url_for('insights.market'), 'globe2', 'Job market') }}
+        </div>
+      </nav>
+      <div class="jt-sidebar-foot dropup">
+        {% set initials = session.full_name.split()|map('first')|join|upper %}
+        <button class="jt-user" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <span class="jt-avatar">{{ initials[:2] }}</span>
+          <span class="min-w-0 flex-fill"><span class="name d-block text-truncate">{{ session.full_name }}</span><span class="sub d-block">Account</span></span>
+          <i class="bi bi-chevron-expand text-body-tertiary"></i>
+        </button>
+        <ul class="dropdown-menu w-100">
+          <li><a class="dropdown-item" href="{{ url_for('profile.index') }}"><i class="bi bi-gear me-2"></i>Profile and settings</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><form method="post" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="dropdown-item" type="submit"><i class="bi bi-box-arrow-right me-2"></i>Log out</button></form></li>
+        </ul>
+      </div>
+    </div>
+  </aside>
+
+  <div class="jt-main">
+    <header class="jt-topbar">
+      <button class="jt-icon-btn d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Menu"><i class="bi bi-list"></i></button>
+      <form class="jt-search" method="get" action="{{ url_for('jobs.search') }}" role="search">
+        <i class="bi bi-search"></i>
+        <input class="form-control" type="search" name="q" placeholder="Search jobs…" aria-label="Search jobs" id="jt-global-search" value="{{ request.args.get('q', '') if ep == 'jobs.search' else '' }}">
+        <kbd>/</kbd>
+      </form>
+      <div class="ms-auto d-flex align-items-center gap-2">
+        <a class="jt-icon-btn position-relative" href="{{ url_for('reminders.index', state='overdue') if overdue_count else url_for('reminders.index') }}" aria-label="Reminders" title="Reminders">
+          <i class="bi bi-bell"></i>{% if overdue_count %}<span class="position-absolute top-0 start-100 translate-middle p-1 rounded-circle" style="background: var(--jt-danger); border: 2px solid var(--jt-bg)"></span>{% endif %}
+        </a>
+        {{ theme_toggle() }}
+        <a class="btn btn-primary btn-sm d-none d-sm-inline-flex" href="{{ url_for('jobs.search') }}"><i class="bi bi-plus-lg"></i> New application</a>
+      </div>
+    </header>
+    <main class="jt-content {% block container %}container-xl{% endblock %}">
+      {{ flashes() }}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% else %}
+  {% block public %}
+  <main class="jt-content container-xl">
+    <div class="d-flex justify-content-end mb-3">{{ theme_toggle() }}</div>
+    {{ flashes() }}
+    {% block public_content %}{{ self.content() }}{% endblock %}
+  </main>
+  {% endblock %}
+{% endif %}
 
 <div id="toasts" class="toast-container position-fixed bottom-0 end-0 p-3"></div>
+<script id="jt-tones" type="application/json">{{ status_tones|tojson }}</script>
 <script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 {% block scripts %}{% endblock %}

@@ -1,21 +1,29 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m with context %}
+{% import "auth/_hero.html" as auth with context %}
 {% block title %}Log in{% endblock %}
-{% block content %}
-<div class="row justify-content-center mt-md-5"><div class="col-sm-9 col-md-6 col-lg-4">
-  <div class="text-center mb-4">
-    <i class="bi bi-briefcase-fill display-5 text-success"></i>
-    <h1 class="h3 mt-2">Job Tracker</h1>
-    <p class="text-body-secondary">Every application, interview and offer in one place.</p>
+{% block public %}
+<div class="auth">
+  {{ auth.hero() }}
+  <div class="auth-panel">
+    <div class="auth-corner">{{ theme_toggle() }}</div>
+    <div class="auth-box">
+      <a class="jt-brand auth-mobile-brand p-0 mb-4" href="{{ url_for('auth.login') }}"><span class="jt-mark">JT</span>Job Tracker</a>
+      <div class="eyebrow">Welcome back</div>
+      <h1>Log in to Job Tracker<span class="accent-dot">.</span></h1>
+      <p class="lede">Every application, interview and offer in one place.</p>
+      {{ flashes() }}
+      <div class="card">
+        <form method="post" action="{{ url_for('auth.login_post', next=request.args.get('next')) }}" class="row g-3">
+          {{ m.csrf() }}
+          {{ m.field('email', 'E-mail', type='email', required=true, attrs='autocomplete="username" autofocus placeholder="you@example.com"') }}
+          {{ m.field('password', 'Password', type='password', required=true, attrs='autocomplete="current-password"') }}
+          <div class="col-12 d-grid mt-4"><button class="btn btn-primary btn-lg" type="submit">Log in <i class="bi bi-arrow-right"></i></button></div>
+        </form>
+      </div>
+      <p class="alt">New here? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
+    </div>
   </div>
-  <div class="card p-4">
-    <form method="post" action="{{ url_for('auth.login_post', next=request.args.get('next')) }}" class="row g-3">
-      {{ m.csrf() }}
-      {{ m.field('email', 'E-mail', type='email', required=true, attrs='autocomplete="username" autofocus') }}
-      {{ m.field('password', 'Password', type='password', required=true, attrs='autocomplete="current-password"') }}
-      <div class="col-12 d-grid"><button class="btn btn-primary" type="submit">Log in</button></div>
-    </form>
-  </div>
-  <p class="text-center mt-3">New here? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
-</div></div>
+</div>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/hero.js') }}"></script>{% endblock %}

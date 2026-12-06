@@ -2,28 +2,27 @@
 {% import "_macros.html" as m with context %}
 {% block title %}Offers{% endblock %}
 {% block content %}
-<h1 class="h3">Compare offers</h1>
-<p class="text-body-secondary">Every offer converted to US dollars per year with the stored exchange rates, so a monthly PKR offer and a yearly USD offer can be compared. Ranked by first-year total (base, plus signing bonus, plus annual bonus).</p>
+{{ m.page_header('Decisions', 'Compare offers', 'Every offer converted to US dollars per year with the stored exchange rates, so a monthly PKR offer and a yearly USD offer can be compared. Ranked by first-year total (base, plus signing bonus, plus annual bonus).') }}
 {% if offers %}
 <div class="row g-3">
   {% for o in offers %}
   <div class="col-md-6 col-xl-4">
-    <div class="card h-100 {{ 'border border-2 border-success' if o.rank_by_total == 1 }}">
+    <div class="card offer-card h-100 {{ 'best' if o.rank_by_total == 1 }}">
       <div class="card-header d-flex justify-content-between align-items-center">
-        <span>#{{ o.rank_by_total }} <a href="{{ url_for('applications.detail', application_id=o.application_id) }}">{{ o.company_name }}</a></span>
+        <span class="d-flex align-items-center gap-2"><span class="rank">#{{ o.rank_by_total }}</span> <a href="{{ url_for('applications.detail', application_id=o.application_id) }}">{{ o.company_name }}</a>{% if o.rank_by_total == 1 %} <span class="best-ribbon">Best</span>{% endif %}</span>
         <span class="badge {{ 'text-bg-success' if o.offer_state == 'accepted' else ('text-bg-warning' if o.offer_state == 'pending' else 'text-bg-secondary') }}">{{ o.offer_state }}</span></div>
       <div class="card-body">
         <div class="small text-body-secondary mb-2">{{ o.title }}</div>
-        <div class="display-6 fw-semibold">{{ o.first_year_total_usd|money('$') }}</div>
-        <div class="small text-body-secondary mb-3">first-year total, USD</div>
-        <dl class="row small mb-0">
-          <dt class="col-6">Base</dt><dd class="col-6">{{ o.base_salary|money(o.currency_code) }} / {{ o.pay_period }}</dd>
-          <dt class="col-6">Base per year (USD)</dt><dd class="col-6">{{ o.annual_base_usd|money('$') }}</dd>
-          <dt class="col-6">Signing bonus</dt><dd class="col-6">{{ o.signing_bonus|money(o.currency_code) }}</dd>
-          <dt class="col-6">Annual bonus</dt><dd class="col-6">{{ o.annual_bonus_pct|pct if o.annual_bonus_pct is not none else '–' }}</dd>
-          <dt class="col-6">Equity</dt><dd class="col-6">{{ o.equity_description or '–' }}</dd>
-          <dt class="col-6">Start</dt><dd class="col-6">{{ o.start_date|dmy or '–' }}</dd>
-          <dt class="col-6">Answer by</dt><dd class="col-6">{{ o.response_deadline|dmy or '–' }}{% if o.offer_state == 'pending' and o.days_to_decide is not none %} <span class="badge {{ 'text-bg-danger' if o.days_to_decide <= 2 else 'text-bg-light' }}">{{ o.days_to_decide }} days</span>{% endif %}</dd>
+        <div class="amount" data-count>{{ o.first_year_total_usd|money('$') }}</div>
+        <div class="eyebrow mt-2 mb-3">First-year total · USD</div>
+        <dl class="border-top pt-3">
+          <dt>Base</dt><dd>{{ o.base_salary|money(o.currency_code) }} / {{ o.pay_period }}</dd>
+          <dt>Base per year (USD)</dt><dd>{{ o.annual_base_usd|money('$') }}</dd>
+          <dt>Signing bonus</dt><dd>{{ o.signing_bonus|money(o.currency_code) }}</dd>
+          <dt>Annual bonus</dt><dd>{{ o.annual_bonus_pct|pct if o.annual_bonus_pct is not none else '–' }}</dd>
+          <dt>Equity</dt><dd>{{ o.equity_description or '–' }}</dd>
+          <dt>Start</dt><dd>{{ o.start_date|dmy or '–' }}</dd>
+          <dt>Answer by</dt><dd>{{ o.response_deadline|dmy or '–' }}{% if o.offer_state == 'pending' and o.days_to_decide is not none %} <span class="badge {{ 'text-bg-danger' if o.days_to_decide <= 2 else 'text-bg-light' }}">{{ o.days_to_decide }} days</span>{% endif %}</dd>
         </dl>
         {% if o.benefits_summary %}<p class="small mt-2 mb-0">{{ o.benefits_summary }}</p>{% endif %}
       </div>

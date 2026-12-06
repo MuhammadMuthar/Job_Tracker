@@ -1,19 +1,31 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m with context %}
+{% import "auth/_hero.html" as auth with context %}
 {% block title %}Create an account{% endblock %}
-{% block content %}
-<div class="row justify-content-center mt-md-4"><div class="col-sm-10 col-md-7 col-lg-5">
-  <h1 class="h3 mb-3">Create your account</h1>
-  <div class="card p-4">
-    <form method="post" action="{{ url_for('auth.register_post') }}" class="row g-3">
-      {{ m.csrf() }}
-      {{ m.field('full_name', 'Full name', required=true, attrs='autocomplete="name" autofocus') }}
-      {{ m.field('email', 'E-mail', type='email', required=true, attrs='autocomplete="email"') }}
-      {{ m.field('password', 'Password', type='password', required=true, col='col-md-6', help='At least 10 characters', attrs='autocomplete="new-password" minlength="10"') }}
-      {{ m.field('confirm', 'Repeat password', type='password', required=true, col='col-md-6', attrs='autocomplete="new-password" minlength="10"') }}
-      <div class="col-12 d-grid"><button class="btn btn-primary" type="submit">Create account</button></div>
-    </form>
+{% block public %}
+<div class="auth">
+  {{ auth.hero() }}
+  <div class="auth-panel">
+    <div class="auth-corner">{{ theme_toggle() }}</div>
+    <div class="auth-box wide">
+      <a class="jt-brand auth-mobile-brand p-0 mb-4" href="{{ url_for('auth.login') }}"><span class="jt-mark">JT</span>Job Tracker</a>
+      <div class="eyebrow">Get started</div>
+      <h1>Create your account<span class="accent-dot">.</span></h1>
+      <p class="lede">It takes a minute. Your data stays in your own account.</p>
+      {{ flashes() }}
+      <div class="card">
+        <form method="post" action="{{ url_for('auth.register_post') }}" class="row g-3">
+          {{ m.csrf() }}
+          {{ m.field('full_name', 'Full name', required=true, attrs='autocomplete="name" autofocus') }}
+          {{ m.field('email', 'E-mail', type='email', required=true, attrs='autocomplete="email" placeholder="you@example.com"') }}
+          {{ m.field('password', 'Password', type='password', required=true, col='col-md-6', help='At least 10 characters', attrs='autocomplete="new-password" minlength="10"') }}
+          {{ m.field('confirm', 'Repeat password', type='password', required=true, col='col-md-6', attrs='autocomplete="new-password" minlength="10"') }}
+          <div class="col-12 d-grid mt-4"><button class="btn btn-primary btn-lg" type="submit">Create account <i class="bi bi-arrow-right"></i></button></div>
+        </form>
+      </div>
+      <p class="alt">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+    </div>
   </div>
-  <p class="text-center mt-3">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a></p>
-</div></div>
+</div>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/hero.js') }}"></script>{% endblock %}

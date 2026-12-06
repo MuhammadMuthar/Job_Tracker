@@ -68,6 +68,30 @@ _lookups: dict[str, list[dict]] = {}
 _lookup_lock = threading.Lock()
 
 
+# The UI palette for the status colours stored in application_statuses.color_hex.
+# The database stays the source of truth for WHICH colour a status has; this only
+# swaps the stock Bootstrap hex codes for calmer tones that work in light and dark
+# mode. An unknown colour (a status someone adds later) is shown as stored.
+STATUS_TONES = {
+    "#0d6efd": "#3b55ff",   # applied
+    "#6610f2": "#7a5cfa",   # screening
+    "#6f42c1": "#a35be8",   # assessment
+    "#fd7e14": "#e07b2e",   # interviewing
+    "#20c997": "#12a594",   # offer
+    "#198754": "#1f9d57",   # accepted
+    "#adb5bd": "#98a0b4",   # declined
+    "#dc3545": "#e5484d",   # rejected
+    "#6c757d": "#6b7280",   # withdrawn
+    "#ffc107": "#c99a2e",   # ghosted / no response
+}
+
+
+def tone(value: str | None) -> str:
+    if not value:
+        return "#8a90a6"
+    return STATUS_TONES.get(value.lower(), value)
+
+
 def lookups() -> dict[str, list[dict]]:
     if not _lookups:
         with _lookup_lock:
@@ -205,7 +229,13 @@ def register(app: Flask) -> None:
                                     (uid(),)) or 0
             except db.DbError:          # never let the badge break an error page
                 overdue = 0
-        return {"overdue_count": overdue, "old": g.get("old", {}), "lookups": lookups}
+        return {"overdue_count": overdue, "old": g.get("old", {}), "lookups": lookups,
+                "status_tones": STATUS_TONES}
+
+    @app.template_filter("tone")
+    def _tone(value: str | None) -> str:
+        """A status colour from the database, mapped onto the UI palette (see STATUS_TONES)."""
+        return tone(value)
 
     @app.template_filter("localtime")
     def _localtime(value: datetime | None, fmt: str = "%d %b %Y, %H:%M") -> str:
