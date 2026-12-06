@@ -17,7 +17,7 @@ The commands in Parts 2–6 were run on a fresh database before this guide was h
 
 | Tool | Version | Check with | Notes |
 |---|---|---|---|
-| MySQL server | 8.0 (tested 8.0.46) | `mysql -u root -p -e "SELECT VERSION()"` | A local install, or a managed host (Aiven, Railway). Not MariaDB: the scripts use MySQL 8 features (roles, `JSON_TABLE`, `RANDOM PASSWORD`). |
+| MySQL server | 8.0 or 8.4 LTS (tested 8.0.46 and 8.4.13) | `mysql -u root -p -e "SELECT VERSION()"` | A local install, or a managed host (Aiven, Railway). Not MariaDB: the scripts use MySQL 8 features (roles, `JSON_TABLE`, `RANDOM PASSWORD`). |
 | MySQL client | 8.0 or later | `mysql --version` | Comes with the server, and with MySQL Workbench / MySQL Shell. The MariaDB client has no `--ssl-mode` (Part 7). |
 | Python | 3.11 or later (tested 3.13) | `python --version` (Windows) or `python3 --version` | |
 | Git | any | `git --version` | Only for the team set-up (Part 6). |
@@ -445,6 +445,7 @@ On 6 December 2026, on MySQL 8.0.46 (Linux) with an owner account set up like a 
 | 4.4: `flask run`, log in as all 5 demo users | All 5 reach the dashboard |
 | 4.5: `python -m pytest -q` | **40 passed** |
 | 6.5: `flask housekeeping`, `ops/call_housekeeping.py` (correct password, wrong password, settings missing), and the cron command under an empty environment | Summary line, exit 0; or a clear error, exit 1 |
+| **MySQL 8.4.13** (Aiven's current version), as a restricted owner with `sql_require_primary_key=ON` and `local_infile` OFF: 01 → 08, `10_tests.sql`, `09_queries.sql`, `import_csv.py --limit 1000`, `flask check-db`, pytest | All pass (94/94, 40/40). 8.4 has `log_bin_trust_function_creators` OFF by default, so 04 stopped with error 1419 until it was turned on (6.2, step 4). |
 | 6.3: `.gitignore` | `git check-ignore` confirms `.env`, `ops/housekeeping.env`, `*.csv`, `*.pem` and `uploads/` are ignored; the `.example` files are not |
 
 **Not run from here:** the Windows PowerShell commands (written from the MySQL and Python documentation, and the `source` form was tested on Linux), the Aiven and Railway consoles, and the GitHub Actions workflow on GitHub's servers. The workflow's YAML parses, and the script it runs passed the tests above. Test it once with **Run workflow** (6.5).
