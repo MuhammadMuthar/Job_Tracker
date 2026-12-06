@@ -398,7 +398,38 @@ Option C needs the database to accept connections from anywhere, because GitHub'
 - **Fallback:**
   - The shared online database. Change `DB_HOST`/`DB_NAME`/`DB_PASSWORD` in `.env` and restart.
   - The front-end libraries are inside the app (`static/vendor`), so no internet is needed for the pages.
-- **Hosting on the public internet is out of scope.** It would need a real WSGI server (gunicorn or waitress), HTTPS with `SESSION_COOKIE_SECURE=1`, and a shared file store for uploads (future work, DESIGN.md).
+- **Hosting on the public internet:** see 6.8.
+
+### 6.8 Put the app on a public URL (Railway, owner)
+
+The repo contains what Railway needs: `app/Procfile` and `app/railway.json` (gunicorn, health check at `/healthz`), `gunicorn` in `requirements.txt`, and the settings `TRUST_PROXY` and `SESSION_COOKIE_SECURE`. Secrets are typed into Railway's Variables tab only; they are never in Git or in chat.
+
+1. In the Railway project that already holds the MySQL service: **New → GitHub Repo →** pick `Job_Tracker`. (Railway asks for GitHub access once.)
+2. Open the new service → **Settings → Source → Root Directory** = `app`.
+3. **Settings → Networking → Generate Domain.** This is the public `https://….up.railway.app` URL. Anyone can open it and register.
+4. **Variables** tab, add (use *Raw Editor* to paste several at once):
+   ```
+   SECRET_KEY=<64 random characters: python3 -c "import secrets; print(secrets.token_hex(32))">
+   DB_HOST=mysql.railway.internal
+   DB_PORT=3306
+   DB_NAME=railway
+   DB_USER=jt_app
+   DB_PASSWORD=<jt_app's password from 07_security.sql>
+   JOBS_DB_PASSWORD=<jt_jobs' password from 07_security.sql>
+   SESSION_COOKIE_SECURE=1
+   TRUST_PROXY=1
+   ```
+   **Never use `root` as `DB_USER`.** The app account can only run procedures and read views, so a bug on the public internet cannot drop tables. If `flask check-db` (below) complains about TLS on the internal host, use the public proxy `yamanote.proxy.rlwy.net` and port `24447` instead.
+5. **Resume uploads:** the container disk is wiped on every deploy. Service → **Volumes → New Volume**, mount path `/app/uploads` (size 1 GB is plenty). Without the volume the app works, but uploaded resumes disappear at the next deploy.
+6. Deploy (Railway does it on every push to `main`). Check **Deployments → Logs**: gunicorn should say `Listening at`. Then open `https://<your-domain>/healthz` (shows `ok`) and `/login`.
+7. Optional check from the service's shell: `flask check-db`.
+
+**Public-internet safety notes**
+- Open registration is on purpose. It is limited to 10 sign-ups per hour and 10 login attempts per minute per visitor address (the real visitor address, thanks to `TRUST_PROXY=1`). The limiter counts per gunicorn worker (2 workers), so the real limit is up to twice that.
+- Cookies are `Secure`, `HttpOnly`, `SameSite=Lax`; every POST needs a CSRF token; HSTS and basic security headers are sent.
+- The shared database holds only demo and public-dataset data. Tell visitors not to enter anything private.
+- Railway's trial has limited credit: a web service plus MySQL use it up. Watch **Usage**; when it ends the site stops.
+- Housekeeping: if the event scheduler is OFF, use option C of 6.5 (GitHub Actions) as before.
 
 ---
 

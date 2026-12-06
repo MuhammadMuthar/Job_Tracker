@@ -4,5 +4,6 @@ Flask-WTF==1.2.2                # CSRF protection for every POST (13.1 C10)
 Flask-Limiter==3.12             # 10 login attempts per minute per IP (13.7)
 mysql-connector-python==9.1.0   # MySQL driver with a built-in connection pool
 python-dotenv==1.2.4            # reads .env (credentials never live in the code)
+gunicorn==23.0.0              # production web server (Railway)
 tzdata==2025.2                  # time-zone database for zoneinfo (needed on Windows)
 pytest==8.4.2                   # tests/ (dev only)

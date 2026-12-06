@@ -55,5 +55,6 @@ class Config:
     STALE_DAYS = int(os.environ.get("STALE_DAYS", "14"))
     PAGE_SIZE = 20                                  # 13.1 C12
     RECOMMEND_CACHE_SECONDS = 600                   # 13.3 C2
-    RATELIMIT_STORAGE_URI = "memory://"
+    RATELIMIT_STORAGE_URI = os.environ.get("RATELIMIT_STORAGE_URI", "memory://")
+    TRUST_PROXY = _flag("TRUST_PROXY")              # 1 behind Railway/any reverse proxy
     RATELIMIT_HEADERS_ENABLED = True

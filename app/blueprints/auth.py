@@ -19,6 +19,7 @@ def register():
 
 
 @bp.post("/register")
+@limiter.limit("10 per hour")           # open registration on the public internet
 def register_post():
     password = request.form.get("password", "")
     if len(password) < MIN_PASSWORD:
