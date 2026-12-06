@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+{% set k = stats.kpi %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h1 class="h3 mb-0">Hello, {{ session.full_name.split(' ')[0] }}</h1>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-primary" href="{{ url_for('jobs.recommended') }}"><i class="bi bi-stars"></i> Jobs for you</a>
+    <a class="btn btn-primary" href="{{ url_for('jobs.search') }}"><i class="bi bi-search"></i> Find jobs</a>
+  </div>
+</div>
+
+{# ---- stat cards (sp_dashboard_stats, set 1) ---- #}
+<div class="row g-3 mb-3">
+  {% for value, label, icon, hint in [
+      (k.total_applications, 'Applications', 'send', k.active_applications ~ ' still active'),
+      (k.response_rate_pct|pct, 'Response rate', 'reply', 'Avg ' ~ (k.avg_days_to_response or '–') ~ ' days to reply'),
+      (k.interview_rate_pct|pct, 'Interview rate', 'people', k.interviews_next_7_days ~ ' interviews in 7 days'),
+      (k.offer_rate_pct|pct, 'Offer rate', 'trophy', k.pending_offers ~ ' offers waiting for you'),
+  ] %}
+  <div class="col-6 col-lg-3">
+    <div class="card stat-card h-100"><div class="card-body d-flex justify-content-between">
+      <div><div class="stat-label">{{ label }}</div><div class="stat-value">{{ value }}</div><div class="small text-body-secondary">{{ hint }}</div></div>
+      <i class="bi bi-{{ icon }}"></i>
+    </div></div>
+  </div>
+  {% endfor %}
+</div>
+
+{% if k.overdue_reminders or k.stale_applications %}
+<div class="alert alert-warning d-flex flex-wrap gap-3 align-items-center">
+  <i class="bi bi-exclamation-triangle"></i>
+  {% if k.overdue_reminders %}<a class="alert-link" href="{{ url_for('reminders.index', state='overdue') }}">{{ k.overdue_reminders }} overdue reminder{{ 's' if k.overdue_reminders != 1 }}</a>{% endif %}
+  {% if k.stale_applications %}<a class="alert-link" href="{{ url_for('applications.stale') }}">{{ k.stale_applications }} application{{ 's' if k.stale_applications != 1 }} with no activity for {{ config.STALE_DAYS }}+ days</a>{% endif %}
+</div>
+{% endif %}
+
+{# ---- charts ---- #}
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Application funnel</div>
+    <div class="card-body" style="height: 260px"><canvas id="chart-funnel" aria-label="Funnel chart"></canvas></div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Applications per week</div>
+    <div class="card-body" style="height: 260px"><canvas id="chart-weekly" aria-label="Applications per week"></canvas></div></div></div>
+  <div class="col-lg-7"><div class="card h-100"><div class="card-header">Success by source</div>
+    <div class="card-body" style="height: 260px">
+      <canvas id="chart-source" aria-label="Success by source"></canvas></div></div></div>
+  <div class="col-lg-5"><div class="card h-100"><div class="card-header">Pipeline</div>
+    <div class="card-body" style="height: 260px"><canvas id="chart-pipeline" aria-label="Pipeline by status"></canvas></div></div></div>
+</div>
+
+{# ---- lists ---- #}
+<div class="row g-3">
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header d-flex justify-content-between">Upcoming interviews <a class="small" href="{{ url_for('interviews.calendar') }}">Calendar</a></div>
+    <ul class="list-group list-group-flush">
+      {% for i in upcoming %}
+      <li class="list-group-item"><a class="fw-semibold" href="{{ url_for('applications.detail', application_id=i.application_id) }}">{{ i.company_name }}</a>
+        <div class="small">Round {{ i.round_no }} · {{ i.interview_type }} · {{ i.mode }}</div>
+        <div class="small text-body-secondary"><i class="bi bi-clock"></i> {{ i.start_at|localtime }}</div></li>
+      {% else %}<li class="list-group-item text-body-secondary">Nothing scheduled.</li>{% endfor %}
+    </ul></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header d-flex justify-content-between">Overdue reminders <a class="small" href="{{ url_for('reminders.index') }}">All</a></div>
+    <ul class="list-group list-group-flush">
+      {% for r in overdue %}
+      <li class="list-group-item d-flex justify-content-between align-items-start gap-2">
+        <div><div class="fw-semibold">{{ r.title }}</div><div class="small text-danger">{{ r.due_at|localtime }}{% if r.company_name %} · {{ r.company_name }}{% endif %}</div></div>
+        {{ m.post_button(url_for('reminders.complete', reminder_id=r.reminder_id), 'Done', 'btn btn-sm btn-outline-success', 'check') }}
+      </li>
+      {% else %}<li class="list-group-item text-body-secondary">You are up to date.</li>{% endfor %}
+    </ul></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header d-flex justify-content-between">Gone quiet <a class="small" href="{{ url_for('applications.stale') }}">All</a></div>
+    <ul class="list-group list-group-flush">
+      {% for a in stale %}
+      <li class="list-group-item"><a class="fw-semibold" href="{{ url_for('applications.detail', application_id=a.application_id) }}">{{ a.company_name }}</a>
+        <div class="small">{{ a.title }}</div><div class="small text-body-secondary">{{ a.status_label }} · {{ a.days_inactive }} days without activity</div></li>
+      {% else %}<li class="list-group-item text-body-secondary">No stale applications.</li>{% endfor %}
+    </ul></div></div>
+</div>
+
+<script id="dashboard-data" type="application/json">{{ dict(funnel=stats.funnel, weekly=stats.weekly, pipeline=stats.pipeline, by_channel=by_channel)|tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

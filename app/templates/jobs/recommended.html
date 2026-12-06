@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Jobs for you{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div><h1 class="h3 mb-0">Jobs for you</h1>
+    <p class="text-body-secondary mb-0">Ranked by how many of the job's skills you have (required skills count double), then your location, level and salary preferences.</p></div>
+  <a class="btn btn-outline-secondary" href="{{ url_for('profile.index', tab='skills') }}"><i class="bi bi-sliders"></i> My skills and preferences</a>
+</div>
+{% if jobs %}{% include "jobs/_job_list.html" %}
+{% else %}{{ m.empty('stars', 'Add your skills to get recommendations.', url_for('profile.index', tab='skills'), 'Add skills') }}{% endif %}
+{% endblock %}

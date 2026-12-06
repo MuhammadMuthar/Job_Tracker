@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Saved jobs{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Saved jobs</h1>
+{% if jobs %}
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th>Job</th><th>Note</th><th>Saved</th><th></th></tr></thead>
+  <tbody>
+  {% for j in jobs %}
+    <tr>
+      <td><a class="fw-semibold" href="{{ url_for('jobs.detail', job_id=j.job_id) }}">{{ j.title }}</a>
+        <div class="small text-body-secondary">{{ j.company_name }}{% if j.city %} · {{ j.city }}{% endif %}</div>
+        {% if not j.is_open %}<span class="badge text-bg-secondary">Closed</span>{% endif %}
+        {% if j.has_applied %}<span class="badge text-bg-primary">Applied</span>{% endif %}</td>
+      <td class="small">{{ j.note or '' }}</td>
+      <td class="small text-nowrap">{{ j.saved_at|localtime('%d %b %Y') }}</td>
+      <td class="text-end text-nowrap">
+        {% if j.is_open and not j.has_applied %}<a class="btn btn-sm btn-primary" href="{{ url_for('jobs.apply', job_id=j.job_id) }}">Apply</a>{% endif %}
+        {{ m.post_button(url_for('jobs.unsave', job_id=j.job_id), 'Remove', icon='bookmark-x') }}</td>
+    </tr>
+  {% endfor %}
+  </tbody></table></div></div>
+{% else %}{{ m.empty('bookmark', 'You have not saved any jobs yet.', url_for('jobs.search'), 'Search jobs') }}{% endif %}
+{% endblock %}

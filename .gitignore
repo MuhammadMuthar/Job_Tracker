@@ -1,0 +1,21 @@
+# Secrets: never commit these (RUN_GUIDE 6.3)
+.env
+*.env
+!*.env.example
+*.cnf
+ca.pem
+*.pem
+
+# Data: the Kaggle CSV files are several GB; each person downloads them
+*.csv
+!app/tests/**/*.csv
+
+# Python and the app's runtime files
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+app/uploads/
+app/instance/
+ops/housekeeping.log

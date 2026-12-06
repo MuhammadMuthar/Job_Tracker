@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}{{ app.company_name }}{% endblock %}
+{% block content %}
+{% set closed = app.status_outcome != 'in_progress' %}
+{% set contact_opts = [] %}{% for c in contacts %}{% set _ = contact_opts.append({'id': c.contact_id, 'label': c.full_name}) %}{% endfor %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ url_for('applications.board') }}">Applications</a></li><li class="breadcrumb-item active" aria-current="page">{{ app.company_name }}</li></ol></nav>
+
+{# ---------------- header (set 1) ---------------- #}
+<div class="card mb-3"><div class="card-body d-flex flex-wrap justify-content-between gap-3">
+  <div>
+    <h1 class="h3 mb-1">{{ app.title }}</h1>
+    <div class="text-body-secondary mb-2"><a href="{{ url_for('jobs.detail', job_id=app.job_id) }}">{{ app.company_name }}</a>{% if app.city %} · {{ app.city }}, {{ app.country_code }}{% endif %}{% if app.work_mode %} · {{ app.work_mode }}{% endif %}</div>
+    <div class="d-flex flex-wrap gap-3 small">
+      <span>{{ m.status_badge(app.status_label, app.status_color) }}</span>
+      <span>{{ m.priority(app.priority) }}</span>
+      <span><i class="bi bi-calendar-check"></i> Applied {{ app.applied_date|dmy }} ({{ app.days_since_applied }} days ago)</span>
+      {% if app.resume_title %}<span><i class="bi bi-file-earmark-person"></i> {{ app.resume_title }} {{ app.resume_version or '' }}</span>{% endif %}
+      {% if app.channel %}<span><i class="bi bi-signpost"></i> {{ app.channel }}{% if app.referral_contact_name %}, referred by {{ app.referral_contact_name }}{% endif %}</span>{% endif %}
+    </div>
+  </div>
+  <div class="d-flex flex-column gap-2" style="min-width: 16rem">
+    {% if moves %}
+    <form method="post" action="{{ url_for('applications.status', application_id=app.application_id) }}" class="input-group">
+      {{ m.csrf() }}
+      <select class="form-select" name="status_id" aria-label="New status" required>
+        <option value="">Move to…</option>
+        {% for t in moves %}<option value="{{ t.to_status_id }}">{{ t.to_label }}</option>{% endfor %}
+      </select>
+      <button class="btn btn-primary" type="submit">Move</button>
+    </form>
+    <a class="small" href="#history">Move with a note or an earlier date</a>
+    {% else %}<span class="small text-body-secondary">This application is closed: no further moves.</span>{% endif %}
+    <div class="d-flex gap-2">
+      <button class="btn btn-outline-secondary btn-sm flex-fill" type="button" data-bs-toggle="collapse" data-bs-target="#edit-app" aria-expanded="false"><i class="bi bi-pencil"></i> Edit</button>
+      {{ m.post_button(url_for('applications.delete', application_id=app.application_id), 'Delete', 'btn btn-outline-danger btn-sm', 'trash', confirm='Delete this application? You can undo this for 30 days.') }}
+    </div>
+  </div>
+</div>
+<div class="collapse" id="edit-app"><div class="card-body border-top">
+  <form method="post" action="{{ url_for('applications.edit', application_id=app.application_id) }}">
+    {{ m.csrf() }}{{ m.application_fields(resumes, contacts, app) }}
+    <div class="text-end mt-3"><button class="btn btn-primary" type="submit">Save changes</button></div>
+  </form>
+</div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    {# ---------------- interviews (set 3) ---------------- #}
+    <div class="card mb-3"><div class="card-header d-flex justify-content-between align-items-center">Interviews
+      {% if not closed %}<button class="btn btn-sm btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#new-interview"><i class="bi bi-plus-lg"></i> Schedule</button>{% endif %}</div>
+      {% if not closed %}
+      <div class="collapse {{ 'show' if old.get('scheduled_at') }}" id="new-interview"><div class="card-body border-bottom bg-body-tertiary">
+        <form method="post" action="{{ url_for('applications.schedule_interview', application_id=app.application_id) }}" class="row g-2">
+          {{ m.csrf() }}
+          {{ m.select('interview_type_id', 'Type', lookups().interview_types, blank=none, col='col-md-4', required=true) }}
+          {{ m.select('mode', 'Mode', [{'id': 'video', 'label': 'Video'}, {'id': 'phone', 'label': 'Phone'}, {'id': 'onsite', 'label': 'On site'}], blank=none, col='col-md-3') }}
+          {{ m.field('scheduled_at', 'When (your time)', type='datetime-local', required=true, col='col-md-5') }}
+          {{ m.field('duration_minutes', 'Minutes', 60, type='number', col='col-md-2', attrs='min="5" max="600"') }}
+          {{ m.field('location_or_link', 'Place or meeting link', col='col-md-10') }}
+          <div class="col-12"><label class="form-label">Interviewers (from your contacts)</label>
+            <div class="d-flex flex-wrap gap-3">{% for c in contacts %}<div class="form-check"><input class="form-check-input" type="checkbox" name="interviewer_ids" value="{{ c.contact_id }}" id="iv-{{ c.contact_id }}"><label class="form-check-label" for="iv-{{ c.contact_id }}">{{ c.full_name }}</label></div>
+            {% else %}<span class="small text-body-secondary">No contacts yet. <a href="{{ url_for('contacts.index') }}">Add one</a>.</span>{% endfor %}</div></div>
+          <div class="col-12 text-end"><button class="btn btn-primary" type="submit">Schedule</button></div>
+        </form>
+      </div></div>
+      {% endif %}
+      <ul class="list-group list-group-flush">
+        {% for i in interviews %}
+        <li class="list-group-item">
+          <div class="d-flex flex-wrap justify-content-between gap-2">
+            <div><span class="fw-semibold">Round {{ i.round_no }} · {{ i.interview_type }}</span> <span class="badge text-bg-light">{{ i.mode }}</span>
+              <span class="badge {{ {'passed': 'text-bg-success', 'failed': 'text-bg-danger', 'pending': 'text-bg-info', 'cancelled': 'text-bg-secondary', 'no_show': 'text-bg-warning'}[i.outcome] }}">{{ i.outcome|replace('_', ' ') }}</span>
+              <div class="small text-body-secondary"><i class="bi bi-clock"></i> {{ i.start_at|localtime }} ({{ i.duration_minutes }} min){% if i.location_or_link %} · {{ i.location_or_link }}{% endif %}</div>
+              {% if i.interviewers %}<div class="small"><i class="bi bi-people"></i> {{ i.interviewers }}</div>{% endif %}</div>
+            <div class="d-flex gap-1 align-items-start">
+              <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#iv-edit-{{ i.interview_id }}">Edit</button>
+              {% if i.outcome == 'pending' %}<button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#iv-out-{{ i.interview_id }}">Outcome</button>{% endif %}
+            </div>
+          </div>
+          <div class="collapse mt-2" id="iv-edit-{{ i.interview_id }}">
+            <form method="post" action="{{ url_for('interviews.edit', interview_id=i.interview_id) }}" class="row g-2">{{ m.csrf() }}
+              {{ m.select('interview_type_id', 'Type', lookups().interview_types, (lookups().interview_types|selectattr('code', 'equalto', i.interview_type_code)|first).id, blank=none, col='col-md-4') }}
+              {{ m.select('mode', 'Mode', [{'id': 'video', 'label': 'Video'}, {'id': 'phone', 'label': 'Phone'}, {'id': 'onsite', 'label': 'On site'}], i.mode, blank=none, col='col-md-3') }}
+              {{ m.field('scheduled_at', 'When', i.start_at|localinput, type='datetime-local', col='col-md-5') }}
+              {{ m.field('duration_minutes', 'Minutes', i.duration_minutes, type='number', col='col-md-2') }}
+              {{ m.field('location_or_link', 'Place or link', i.location_or_link, col='col-md-10') }}
+              <div class="col-12 text-end"><button class="btn btn-sm btn-primary" type="submit">Save</button></div>
+            </form>
+            <form method="post" action="{{ url_for('interviews.interviewers', interview_id=i.interview_id) }}" class="mt-2">{{ m.csrf() }}
+              <div class="small fw-semibold mb-1">Interviewers</div>
+              <div class="d-flex flex-wrap gap-3">{% for c in contacts %}<div class="form-check"><input class="form-check-input" type="checkbox" name="interviewer_ids" value="{{ c.contact_id }}" id="ivc-{{ i.interview_id }}-{{ c.contact_id }}" {{ 'checked' if i.interviewers and c.full_name in i.interviewers }}><label class="form-check-label" for="ivc-{{ i.interview_id }}-{{ c.contact_id }}">{{ c.full_name }}</label></div>{% endfor %}</div>
+              <button class="btn btn-sm btn-outline-primary mt-2" type="submit">Update interviewers</button>
+            </form>
+          </div>
+          {% if i.outcome == 'pending' %}
+          <div class="collapse mt-2" id="iv-out-{{ i.interview_id }}">
+            <form method="post" action="{{ url_for('interviews.outcome', interview_id=i.interview_id) }}" class="row g-2">{{ m.csrf() }}
+              {{ m.select('outcome', 'Outcome', [{'id': 'passed', 'label': 'Passed'}, {'id': 'failed', 'label': 'Failed'}, {'id': 'cancelled', 'label': 'Cancelled'}, {'id': 'no_show', 'label': 'No-show'}], blank=none, col='col-md-4') }}
+              {{ m.textarea('feedback', 'Feedback and notes', rows=2, col='col-md-8') }}
+              <div class="col-12 text-end"><button class="btn btn-sm btn-primary" type="submit">Save outcome</button></div>
+            </form>
+          </div>
+          {% endif %}
+        </li>
+        {% else %}<li class="list-group-item text-body-secondary">No interviews yet.</li>{% endfor %}
+      </ul>
+    </div>
+
+    {# ---------------- offer (set 4) ---------------- #}
+    {% if offer or app.status_code in ('interviewing', 'offer') %}
+    <div class="card mb-3"><div class="card-header d-flex justify-content-between align-items-center">Offer
+      {% if offer %}<span class="badge {{ 'text-bg-success' if offer.offer_state == 'accepted' else ('text-bg-warning' if offer.offer_state == 'pending' else 'text-bg-secondary') }}">{{ offer.offer_state }}</span>{% endif %}</div>
+      <div class="card-body">
+        {% if offer %}
+        <div class="row g-3 mb-3">
+          <div class="col-sm-4"><div class="stat-label small text-body-secondary">Base</div><div class="fw-semibold">{{ offer.base_salary|money(offer.currency_code) }} / {{ offer.pay_period }}</div></div>
+          <div class="col-sm-4"><div class="stat-label small text-body-secondary">Per year in USD</div><div class="fw-semibold">{{ offer.annual_base_usd|money('USD') }}</div></div>
+          <div class="col-sm-4"><div class="stat-label small text-body-secondary">First year total (USD)</div><div class="fw-semibold">{{ offer.first_year_total_usd|money('USD') }}</div></div>
+          {% if offer.response_deadline %}<div class="col-sm-4"><div class="small text-body-secondary">Answer by</div><div class="fw-semibold">{{ offer.response_deadline|dmy }}{% if offer.days_to_decide is not none and offer.offer_state == 'pending' %} ({{ offer.days_to_decide }} days){% endif %}</div></div>{% endif %}
+          {% if offer.start_date %}<div class="col-sm-4"><div class="small text-body-secondary">Start</div><div class="fw-semibold">{{ offer.start_date|dmy }}</div></div>{% endif %}
+          {% if offer.equity_description %}<div class="col-sm-4"><div class="small text-body-secondary">Equity</div><div>{{ offer.equity_description }}</div></div>{% endif %}
+        </div>
+        {% if offer.offer_state == 'pending' %}
+        <form method="post" action="{{ url_for('applications.respond_offer', application_id=app.application_id) }}" class="d-flex flex-wrap gap-2 align-items-center">{{ m.csrf() }}
+          <input class="form-control" style="max-width: 22rem" name="note" placeholder="Note (optional)" aria-label="Note">
+          <button class="btn btn-success" name="accept" value="1" type="submit"><i class="bi bi-check-lg"></i> Accept</button>
+          <button class="btn btn-outline-danger" name="accept" value="0" type="submit">Decline</button>
+        </form>
+        {% endif %}
+        {% endif %}
+        {% if not offer or offer.offer_state == 'pending' %}
+        <details class="mt-3" {{ 'open' if old.get('base_salary') or not offer }}><summary class="fw-semibold">{{ 'Edit the offer' if offer else 'Record an offer' }}</summary>
+          <form method="post" action="{{ url_for('applications.record_offer', application_id=app.application_id) }}" class="row g-2 mt-1">{{ m.csrf() }}
+            {{ m.field('base_salary', 'Base salary', offer.base_salary if offer else none, required=true, col='col-md-4', attrs='inputmode="decimal"') }}
+            {{ m.select('currency_code', 'Currency', lookups().currencies, offer.currency_code if offer else 'PKR', blank=none, col='col-md-4') }}
+            {{ m.select('pay_period_id', 'Per', lookups().pay_periods, (lookups().pay_periods|selectattr('label', 'equalto', offer.pay_period)|map(attribute='id')|first) if offer else (lookups().pay_periods|selectattr('code', 'equalto', 'monthly')|map(attribute='id')|first), blank=none, col='col-md-4') }}
+            {{ m.field('signing_bonus', 'Signing bonus', offer.signing_bonus if offer else none, col='col-md-4') }}
+            {{ m.field('annual_bonus_pct', 'Annual bonus %', offer.annual_bonus_pct if offer else none, col='col-md-4') }}
+            {{ m.field('equity_description', 'Equity', offer.equity_description if offer else none, col='col-md-4') }}
+            {{ m.field('received_date', 'Received', offer.received_date.isoformat() if offer and offer.received_date else none, type='date', col='col-md-4', help='Empty means today') }}
+            {{ m.field('start_date', 'Start date', offer.start_date.isoformat() if offer and offer.start_date else none, type='date', col='col-md-4') }}
+            {{ m.field('response_deadline', 'Answer by', offer.response_deadline.isoformat() if offer and offer.response_deadline else none, type='date', col='col-md-4') }}
+            {{ m.textarea('benefits_summary', 'Benefits', offer.benefits_summary if offer else none, rows=2) }}
+            <div class="col-12"><p class="small text-body-secondary mb-2">{% if app.status_code != 'offer' %}Saving moves this application to <strong>Offer</strong>. {% endif %}A reminder is set for the answer date.</p>
+              <button class="btn btn-primary" type="submit">Save offer</button></div>
+          </form>
+        </details>
+        {% endif %}
+      </div></div>
+    {% endif %}
+
+    {# ---------------- timeline (set 2) ---------------- #}
+    <div class="card mb-3" id="history"><div class="card-header">Status history</div><div class="card-body">
+      <ul class="timeline mb-3">
+        {% for h in timeline %}
+        <li style="--dot: {{ h.to_color }}"><div><strong>{{ h.to_status }}</strong>{% if h.from_status %} <span class="text-body-secondary small">from {{ h.from_status }}</span>{% endif %}</div>
+          <div class="small text-body-secondary">{{ h.changed_at|localtime }}</div>{% if h.change_note %}<div class="small">“{{ h.change_note }}”</div>{% endif %}</li>
+        {% endfor %}
+      </ul>
+      {% if moves %}
+      <details><summary class="small">Record a move with a note or an earlier date</summary>
+        <form method="post" action="{{ url_for('applications.status', application_id=app.application_id) }}" class="row g-2 mt-1">{{ m.csrf() }}
+          {% set move_opts = [] %}{% for t in moves %}{% set _ = move_opts.append({'id': t.to_status_id, 'label': t.to_label}) %}{% endfor %}
+          {{ m.select('status_id', 'Move to', move_opts, blank=none, col='col-md-4') }}
+          {{ m.field('changed_at', 'When (empty = now)', type='datetime-local', col='col-md-4') }}
+          {{ m.field('note', 'Note', col='col-md-4') }}
+          <div class="col-12 text-end"><button class="btn btn-sm btn-primary" type="submit">Record</button></div>
+        </form>
+      </details>
+      {% endif %}
+    </div></div>
+
+    {% if app.cover_letter or app.notes %}
+    <div class="card mb-3"><div class="card-header">Cover letter and notes</div><div class="card-body">
+      {% if app.cover_letter %}<h2 class="h6">Cover letter</h2><div class="job-description border rounded p-3 mb-3">{{ app.cover_letter }}</div>{% endif %}
+      {% if app.notes %}<h2 class="h6">Notes</h2><div class="job-description">{{ app.notes }}</div>{% endif %}
+    </div></div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-4">
+    {# ---------------- reminders (set 5) ---------------- #}
+    <div class="card mb-3" id="reminders"><div class="card-header">Reminders</div>
+      <ul class="list-group list-group-flush">
+        {% for r in reminders %}
+        <li class="list-group-item d-flex justify-content-between align-items-start gap-2 {{ 'text-body-tertiary' if r.completed_at }}">
+          <div><div class="{{ 'text-decoration-line-through' if r.completed_at }}">{{ r.title }}</div>
+            <div class="small {{ 'text-danger' if r.reminder_state == 'overdue' else 'text-body-secondary' }}">{{ r.due_at|localtime }}{% if r.created_by == 'system' %} · <i class="bi bi-robot" title="Created automatically"></i>{% endif %}</div></div>
+          {% if not r.completed_at %}{{ m.post_button(url_for('reminders.complete', reminder_id=r.reminder_id), '', 'btn btn-sm btn-outline-success', 'check-lg') }}{% endif %}
+        </li>
+        {% else %}<li class="list-group-item text-body-secondary">No reminders.</li>{% endfor %}
+      </ul>
+      {% if not closed %}
+      <div class="card-body border-top">
+        <form method="post" action="{{ url_for('reminders.add') }}" class="row g-2">{{ m.csrf() }}
+          <input type="hidden" name="application_id" value="{{ app.application_id }}">
+          {{ m.field('title', 'New reminder', required=true, attrs='placeholder="e.g. Email the recruiter"') }}
+          {{ m.field('due_at', 'Due', type='datetime-local', required=true, col='col-7') }}
+          {{ m.select('reminder_type', 'Type', [{'id': 'follow_up', 'label': 'Follow-up'}, {'id': 'networking', 'label': 'Networking'}, {'id': 'deadline', 'label': 'Deadline'}, {'id': 'custom', 'label': 'Other'}], 'follow_up', blank=none, col='col-5') }}
+          <div class="col-12 d-grid"><button class="btn btn-outline-primary btn-sm" type="submit">Add reminder</button></div>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="card"><div class="card-header">Skills this job asks for</div>
+      <ul class="list-group list-group-flush">
+        {% for s in skills %}
+        <li class="list-group-item d-flex justify-content-between"><span>{% if s.i_have_it %}<i class="bi bi-check-circle-fill text-success"></i>{% else %}<i class="bi bi-x-circle text-danger"></i>{% endif %} {{ s.skill_name }}</span>
+          <span class="small text-body-secondary">{{ 'required' if s.is_required else 'optional' }}</span></li>
+        {% else %}<li class="list-group-item text-body-secondary">No skills listed.</li>{% endfor %}
+      </ul></div>
+  </div>
+</div>
+{% endblock %}
