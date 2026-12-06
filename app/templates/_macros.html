@@ -34,27 +34,47 @@
 {% endmacro %}
 
 {% macro status_badge(label, color) -%}
-  <span class="badge badge-status" style="background: {{ color }}">{{ label }}</span>
+  <span class="badge badge-status" style="--c: {{ color|tone }}">{{ label }}</span>
 {%- endmacro %}
 
+{# Skill match: a percentage with a small meter under it. #}
 {% macro match_pill(pct) -%}
   {% if pct is none %}<span class="badge text-bg-light match-pill" title="This job lists no skills">n/a</span>
-  {% else %}{% set p = pct|float %}
-  <span class="badge match-pill {{ 'text-bg-success' if p >= 70 else ('text-bg-warning' if p >= 40 else 'text-bg-secondary') }}" title="Skill match">{{ '%.0f'|format(p) }}%</span>
+  {% else %}{% set p = pct|float %}{% set tone_var = 'var(--jt-success)' if p >= 70 else ('var(--jt-c4)' if p >= 40 else 'var(--jt-ink-3)') %}
+  <span class="match-meter" title="Skill match" style="--chip: {{ tone_var }}"><span class="badge match-pill" style="--chip: {{ tone_var }}">{{ '%.0f'|format(p) }}%</span><span class="track"><span style="--w: {{ '%.0f'|format(p) }}%"></span></span></span>
   {% endif %}
 {%- endmacro %}
 
 {% macro priority(p) -%}
-  <span class="priority-dots" title="Priority {{ p }} of 5">{{ '●' * p }}<span class="text-body-tertiary">{{ '●' * (5 - p) }}</span></span>
+  <span class="priority-bars" data-p="{{ p }}" title="Priority {{ p }} of 5" role="img" aria-label="Priority {{ p }} of 5">{% for n in range(1, 6) %}<i class="{{ 'on' if n <= p }}"></i>{% endfor %}</span>
 {%- endmacro %}
 
 {% macro empty(icon, text, action_url=none, action_label=none) %}
-<div class="text-center text-body-secondary py-5">
-  <i class="bi bi-{{ icon }} display-6 d-block mb-2"></i>
-  <p class="mb-3">{{ text }}</p>
-  {% if action_url %}<a class="btn btn-primary" href="{{ action_url }}">{{ action_label }}</a>{% endif %}
+<div class="empty">
+  <div class="empty-icon"><i class="bi bi-{{ icon }}"></i></div>
+  <p>{{ text }}</p>
+  {% if action_url %}<a class="btn btn-primary" href="{{ action_url }}">{{ action_label }} <i class="bi bi-arrow-right"></i></a>{% endif %}
 </div>
 {% endmacro %}
+
+{# Page title block: small mono label, a large title ending in an accent dot, an optional lede.
+   Call it with {% call %} to put action buttons on the right. #}
+{% macro page_header(eyebrow, title, lede=none, count=none) %}
+<div class="page-head">
+  <div class="min-w-0">
+    <div class="eyebrow">{{ eyebrow }}</div>
+    <h1>{{ title }}<span class="accent-dot">.</span>{% if count is not none %} <span class="text-body-tertiary fw-normal fs-5 tnum">{{ count }}</span>{% endif %}</h1>
+    {% if lede %}<p class="lede">{{ lede }}</p>{% endif %}
+  </div>
+  {% if caller %}<div class="actions">{{ caller() }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{# Two-letter initials for a company "logo" tile. #}
+{% macro logo(name) -%}
+  {% set words = (name or '?').replace('-', ' ').split() %}
+  <span class="company-logo" aria-hidden="true">{{ (words[0][0] ~ (words[1][0] if words|length > 1 else (words[0][1] if words[0]|length > 1 else '')))|upper }}</span>
+{%- endmacro %}
 
 {% macro post_button(url, label, cls='btn btn-sm btn-outline-secondary', icon=none, confirm=none) %}
 <form method="post" action="{{ url }}" class="d-inline" {% if confirm %}data-confirm="{{ confirm }}"{% endif %}>

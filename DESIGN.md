@@ -627,7 +627,7 @@ The step-by-step guide is Deliverable 17.
 | 13 | GUI API contract | `13_api_contract.md`, `sql/dev/13_contract_check.py` |
 | 14 | Test script | `sql/10_tests.sql` (94 self-checking tests), `sql/dev/gen_tests.py`, `14_tests_notes.md` |
 | 15 | Flask skeleton | `app/` (58 routes, 11 blueprints, 3 CLI commands), `app/tests/`, `15_flask_notes.md` |
-| 16 | Templates and static files | `app/templates/` (21 templates + macros), `app/static/` (Chart.js, SortableJS, FullCalendar vendored), `app/tests/test_pages.py`, `screenshots/`, `16_templates_notes.md` |
+| 16 | Templates and static files | `app/templates/` (21 templates + macros), `app/static/` (Chart.js, SortableJS, FullCalendar, Inter and JetBrains Mono vendored; light and dark theme in `css/app.css`), `app/tests/test_pages.py`, `screenshots/`, `16_templates_notes.md` |
 | 17 | Run guide | `RUN_GUIDE.md` (setup, script order, .env, demo logins, team setup and deployment, troubleshooting, dry-run evidence), `.gitignore`, `ops/` and `.github/workflows/housekeeping.yml` (scheduler-off fallback) |
 
 ---

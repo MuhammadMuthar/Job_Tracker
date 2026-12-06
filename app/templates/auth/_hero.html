@@ -1,0 +1,12 @@
+{# The blue panel on the log-in and sign-up screens: an animated dot field (static/js/hero.js). #}
+{% macro hero() %}
+<section class="auth-hero" aria-hidden="true">
+  <canvas id="hero-dots"></canvas>
+  <a class="jt-brand" href="{{ url_for('auth.login') }}" tabindex="-1"><span class="jt-mark">JT</span>Job Tracker</a>
+  <div>
+    <h2>Every application, accounted for.</h2>
+    <p>Track jobs from first click to signed offer. Kanban pipeline, interview calendar, reminders that write themselves, and analytics on what actually works.</p>
+  </div>
+  <div class="ticker"><span>Pipeline</span><span>Calendar</span><span>Reminders</span><span>Insights</span></div>
+</section>
+{% endmacro %}

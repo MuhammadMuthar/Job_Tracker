@@ -2,9 +2,9 @@
 {% block title %}{{ code }}{% endblock %}
 {% block content %}
 <div class="row justify-content-center"><div class="col-md-7 col-lg-5">
-  <div class="card text-center p-4">
-    <div class="display-5 fw-bold text-body-tertiary">{{ code }}</div>
-    <p class="lead mt-2">{{ message }}</p>
+  <div class="empty mt-5">
+    <div class="error-code">{{ code }}</div>
+    <p class="lead mt-3">{{ message }}</p>
     <a class="btn btn-primary" href="{{ url_for('dashboard.index') if session.user_id else url_for('auth.login') }}">Go back home</a>
   </div>
 </div></div>

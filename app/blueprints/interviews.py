@@ -73,7 +73,8 @@ def api_calendar():
             "title": i["event_title"],
             "start": _iso_local(i["start_at"]), "end": _iso_local(i["end_at"]),
             "url": url_for("applications.detail", application_id=i["application_id"]),
-            "color": "#6c757d" if i["outcome"] in ("cancelled", "no_show") else "#0d6efd",
+            # Colour comes from the stylesheet (theme-aware): jt-ev-* classes in app.css.
+            "classNames": ["jt-ev-muted" if i["outcome"] in ("cancelled", "no_show") else "jt-ev-interview"],
             "extendedProps": {"kind": "interview", "mode": i["mode"], "outcome": i["outcome"],
                               "interviewers": i["interviewers"]},
         })
@@ -86,7 +87,7 @@ def api_calendar():
             "allDay": False,
             "url": url_for("applications.detail", application_id=r["application_id"])
             if r["application_id"] else url_for("reminders.index"),
-            "color": "#dc3545" if r["reminder_state"] == "overdue" else "#fd7e14",
+            "classNames": ["jt-ev-overdue" if r["reminder_state"] == "overdue" else "jt-ev-reminder"],
             "extendedProps": {"kind": "reminder"},
         })
     return jsonify(events)

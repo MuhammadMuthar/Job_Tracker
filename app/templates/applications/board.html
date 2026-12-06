@@ -3,33 +3,30 @@
 {% block title %}Applications{% endblock %}
 {% block container %}container-fluid px-lg-4{% endblock %}
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-  <h1 class="h3 mb-0">My applications <span class="text-body-secondary fs-6">{{ apps|length }}</span></h1>
-  <div class="d-flex flex-wrap gap-2">
+{% call m.page_header('Pipeline', 'My applications', count=apps|length) %}
     <div class="btn-group" role="group" aria-label="View">
       <a class="btn btn-outline-secondary {{ 'active' if view == 'board' }}" href="{{ url_for('applications.board') }}"><i class="bi bi-kanban"></i> Board</a>
       <a class="btn btn-outline-secondary {{ 'active' if view == 'list' }}" href="{{ url_for('applications.board', view='list') }}"><i class="bi bi-list-ul"></i> List</a>
     </div>
     <a class="btn btn-outline-warning" href="{{ url_for('applications.stale') }}"><i class="bi bi-hourglass-split"></i> Gone quiet</a>
     <a class="btn btn-primary" href="{{ url_for('jobs.search') }}"><i class="bi bi-plus-lg"></i> New</a>
-  </div>
-</div>
+{% endcall %}
 
 {% if not apps and not status %}
   {{ m.empty('kanban', 'No applications yet. Find a job and log your first one.', url_for('jobs.search'), 'Search jobs') }}
 {% elif view == 'board' %}
-<p class="small text-body-secondary"><i class="bi bi-arrows-move"></i> Drag a card to change its status. While you drag, the columns you can move to are outlined. The database checks every move: if one is not allowed, you will see why and the card goes back.</p>
+<p class="board-hint"><i class="bi bi-arrows-move"></i> Drag a card to change its status. While you drag, the columns you can move to are outlined. The database checks every move: if one is not allowed, you will see why and the card goes back.</p>
 <div id="kanban" class="kanban">
   {% for s in lookups().statuses %}
-  <section class="kanban-col" style="--col-color: {{ s.color_hex }}" aria-label="{{ s.label }}">
-    <div class="kanban-col-header"><span><span class="status-dot" style="background: {{ s.color_hex }}"></span>{{ s.label }}</span>
-      <span class="badge text-bg-light kanban-count">{{ columns.get(s.status_id, [])|length }}</span></div>
+  <section class="kanban-col" style="--col-color: {{ s.color_hex|tone }}" aria-label="{{ s.label }}">
+    <div class="kanban-col-header"><span><span class="status-dot" style="--c: {{ s.color_hex|tone }}"></span>{{ s.label }}</span>
+      <span class="kanban-count">{{ columns.get(s.status_id, [])|length }}</span></div>
     <div class="kanban-list" data-status-id="{{ s.status_id }}">
       {% for a in columns.get(s.status_id, []) %}
-      <article class="kanban-card" data-id="{{ a.application_id }}" style="--card-color: {{ a.status_color }}">
+      <article class="kanban-card" data-id="{{ a.application_id }}" style="--card-color: {{ a.status_color|tone }}">
         <a class="title d-block text-decoration-none text-body" href="{{ url_for('applications.detail', application_id=a.application_id) }}">{{ a.company_name }}</a>
-        <div class="small">{{ a.title }}</div>
-        <div class="meta d-flex justify-content-between mt-1"><span>{{ m.priority(a.priority) }}</span><span title="Applied">{{ a.applied_date|dmy }}</span></div>
+        <div class="role">{{ a.title }}</div>
+        <div class="meta d-flex justify-content-between align-items-center"><span>{{ m.priority(a.priority) }}</span><span title="Applied">{{ a.applied_date|dmy }}</span></div>
       </article>
       {% endfor %}
     </div>
@@ -49,7 +46,7 @@
   <tbody>
   {% for a in apps %}
   <tr>
-    <td><a class="fw-semibold" href="{{ url_for('applications.detail', application_id=a.application_id) }}">{{ a.company_name }}</a><div class="small text-body-secondary">{{ a.title }}</div></td>
+    <td><div class="d-flex gap-3 align-items-center">{{ m.logo(a.company_name) }}<div><a class="fw-semibold" href="{{ url_for('applications.detail', application_id=a.application_id) }}">{{ a.company_name }}</a><div class="small text-body-secondary">{{ a.title }}</div></div></div></td>
     <td>{{ m.status_badge(a.status_label, a.status_color) }}</td>
     <td>{{ m.priority(a.priority) }}</td>
     <td class="text-nowrap">{{ a.applied_date|dmy }}</td>

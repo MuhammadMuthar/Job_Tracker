@@ -18,7 +18,8 @@ document.addEventListener("DOMContentLoaded", () => {
   board.querySelectorAll(".kanban-list").forEach(list => {
     Sortable.create(list, {
       group: "applications",
-      animation: 150,
+      animation: 220,
+      easing: "cubic-bezier(.2, .8, .2, 1)",
       ghostClass: "kanban-ghost",
       sort: false,                     // order inside a column comes from the database
       onStart: evt => {
@@ -39,16 +40,18 @@ document.addEventListener("DOMContentLoaded", () => {
         if (evt.from === evt.to) return;                       // same column: nothing to do
         const card = evt.item;
         const toStatus = Number(evt.to.dataset.statusId);
-        card.classList.add("opacity-50");
+        card.classList.add("is-saving");
         const { status, body } = await JT.json(`/api/applications/${card.dataset.id}/status`,
                                                { method: "POST", body: { status_id: toStatus } });
-        card.classList.remove("opacity-50");
+        card.classList.remove("is-saving");
         if (status === 200 && body.ok) {
-          card.style.setProperty("--card-color", body.application.status_color);
+          card.style.setProperty("--card-color", JT.tone(body.application.status_color));
+          card.classList.remove("flash-ok"); void card.offsetWidth; card.classList.add("flash-ok");
           JT.toast(`${body.application.company_name}: ${body.application.status_label}`, "success");
         } else {
           // Put the card back exactly where it was, then show the database's message.
           evt.from.insertBefore(card, evt.from.children[evt.oldIndex] || null);
+          card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
           JT.toast(body.message || "That move was refused.", status === 409 ? "danger" : "warning");
         }
         refreshCounts();

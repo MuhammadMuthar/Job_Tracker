@@ -5,7 +5,7 @@
 {% set app_opts = [] %}{% for a in apps %}{% set _ = app_opts.append({'id': a.application_id, 'label': a.company_name ~ ' · ' ~ a.title}) %}{% endfor %}
 <div class="row g-3">
   <div class="col-lg-8">
-    <h1 class="h3">Reminders</h1>
+    {{ m.page_header('Follow-ups', 'Reminders', 'Follow-ups, deadlines and networking. Overdue ones also show on the dashboard.') }}
     <ul class="nav nav-tabs mb-3">
       {% for key, label in [('upcoming', 'Upcoming'), ('overdue', 'Overdue'), ('done', 'Done')] %}
       <li class="nav-item"><a class="nav-link {{ 'active' if tab == key }}" href="{{ url_for('reminders.index', state=key) }}">{{ label }}{% if key == 'overdue' and overdue_count %} <span class="badge text-bg-danger">{{ overdue_count }}</span>{% endif %}</a></li>
@@ -16,7 +16,7 @@
       <li class="list-group-item d-flex justify-content-between align-items-start gap-2">
         <div>
           <div class="fw-semibold {{ 'text-decoration-line-through text-body-tertiary' if r.completed_at }}">{{ r.title }}</div>
-          <div class="small {{ 'text-danger' if r.reminder_state == 'overdue' else 'text-body-secondary' }}">
+          <div class="small tnum {{ 'text-danger' if r.reminder_state == 'overdue' else 'text-body-secondary' }}">
             {{ r.due_at|localtime }}{% if r.reminder_state == 'due_today' %} · <strong>today</strong>{% endif %}
             · {{ r.reminder_type|replace('_', ' ') }}{% if r.created_by == 'system' %} · <i class="bi bi-robot" title="Created automatically"></i>{% endif %}</div>
           {% if r.application_id %}<a class="small" href="{{ url_for('applications.detail', application_id=r.application_id) }}">{{ r.company_name }} · {{ r.job_title }}</a>{% endif %}

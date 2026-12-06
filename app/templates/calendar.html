@@ -1,14 +1,15 @@
 {% extends "base.html" %}
+{% import "_macros.html" as m with context %}
 {% block title %}Calendar{% endblock %}
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-  <h1 class="h3 mb-0">Interview calendar</h1>
-  <div class="small"><span class="status-dot" style="background:#0d6efd"></span>Interview
-    <span class="status-dot ms-3" style="background:#fd7e14"></span>Reminder
-    <span class="status-dot ms-3" style="background:#dc3545"></span>Overdue
-    <span class="ms-3 text-body-secondary">Times are in {{ session.timezone }}</span></div>
-</div>
-<div id="calendar"></div>
+{% call m.page_header('Schedule', 'Interview calendar', 'Interviews and open reminders. Times are in ' ~ session.timezone ~ '.') %}
+  <div class="legend">
+    <span><span class="status-dot" style="--c: var(--jt-c1)"></span>Interview</span>
+    <span><span class="status-dot" style="--c: var(--jt-c4)"></span>Reminder</span>
+    <span><span class="status-dot" style="--c: var(--jt-danger)"></span>Overdue</span>
+  </div>
+{% endcall %}
+<div id="calendar" class="jt-reveal"></div>
 {% endblock %}
 {% block scripts %}
 <script src="{{ url_for('static', filename='vendor/fullcalendar.index.global.min.js') }}"></script>
