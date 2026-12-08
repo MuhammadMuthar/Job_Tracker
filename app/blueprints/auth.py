@@ -34,7 +34,7 @@ def register_post():
     start_session(row)
     db.call("sp_record_login", user_id)
     flash("Welcome! Add your skills so job matching can work for you.", "success")
-    return redirect(url_for("profile.index", tab="skills"))
+    return redirect(url_for("dashboard.index"))
 
 
 @bp.get("/login")

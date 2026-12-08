@@ -343,3 +343,18 @@ dl.numbers dt { color: var(--jt-ink-2); font-size: .875rem; font-weight: 500; }
 .chart-box.tall { height: 440px; }
 .compare td.num, .compare th.num { text-align: right; }
 .compare tbody tr:hover td { background: var(--jt-surface-2); }
+
+/* ---------- log-in and register ---------- */
+.auth { min-height: 100vh; display: grid; place-items: center; padding: var(--jt-s5) var(--jt-s4); background: var(--jt-bg); position: relative; }
+.auth-corner { position: absolute; top: var(--jt-s4); right: var(--jt-s4); }
+.auth-box { width: 100%; max-width: 26rem; text-align: center; }
+.auth-box.wide { max-width: 31rem; }
+.auth-brand { display: inline-flex; align-items: center; gap: .5rem; padding: 0; margin-bottom: var(--jt-s4); font-weight: 600; color: var(--jt-ink); text-decoration: none; }
+.auth-pip { margin-bottom: var(--jt-s2); }
+.auth-box h1 { font-size: 2rem; margin: 0 0 var(--jt-s1); }
+.auth-box .lede { color: var(--jt-ink-2); margin-bottom: var(--jt-s5); }
+.auth-card { text-align: left; padding: var(--jt-s5); }
+.auth-box .alt { margin-top: var(--jt-s4); color: var(--jt-ink-2); }
+.auth-box .jt-flash { text-align: left; }
+.auth-pip { display: flex; justify-content: center; }
+.auth-brand .jt-mark { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 6px; background: var(--jt-ink); color: var(--jt-surface, #fffdf9); font-size: .75rem; }
