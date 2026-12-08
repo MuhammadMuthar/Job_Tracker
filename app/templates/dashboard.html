@@ -13,8 +13,8 @@
 
 <header class="today-head">
   <div>
-    <p class="today-date">{{ today }}</p>
-    <h1>{{ hello }}, {{ first_name }}</h1>
+    <p class="today-date" data-local-date>{{ today }}</p>
+    <h1><span data-local-hello>{{ hello }}</span>, {{ first_name }}</h1>
     <p class="lede">
       {% if start %}Let's set up your tracker. It takes about two minutes.
       {% elif late or quiet or soon %}Here is what needs you today.

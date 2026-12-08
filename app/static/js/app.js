@@ -291,3 +291,12 @@ const JT = (() => {
 
   return { json, toast, confirmDialog, bar, css, tone, series, chartDefaults };
 })();
+
+/* Today: greeting and date from the browser's own clock, so it is right in any time zone */
+document.addEventListener("DOMContentLoaded", function () {
+  var h = document.querySelector("[data-local-hello]");
+  var d = document.querySelector("[data-local-date]");
+  var now = new Date();
+  if (h) { var n = now.getHours(); h.textContent = n < 12 ? "Good morning" : n < 18 ? "Good afternoon" : "Good evening"; }
+  if (d) { d.textContent = now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }); }
+});
