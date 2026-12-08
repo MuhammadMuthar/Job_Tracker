@@ -50,8 +50,9 @@
 {%- endmacro %}
 
 {% macro empty(icon, text, action_url=none, action_label=none) %}
-<div class="empty">
-  <div class="empty-icon"><i class="bi bi-{{ icon }}"></i></div>
+{% import "_pip.html" as pip %}
+<div class="empty pip-panel">
+  {{ pip.pip('empty', 112) }}
   <p>{{ text }}</p>
   {% if action_url %}<a class="btn btn-primary" href="{{ action_url }}">{{ action_label }} <i class="bi bi-arrow-right"></i></a>{% endif %}
 </div>

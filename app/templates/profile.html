@@ -113,7 +113,7 @@
       </div></div></div>
       <div class="col-lg-6"><div class="card border border-danger-subtle"><div class="card-header text-danger">Close my account</div><div class="card-body">
         <p class="small">Your account is closed at once. All your data (applications, contacts, resumes) is erased for good after 30 days.</p>
-        <form method="post" action="{{ url_for('profile.deactivate') }}" class="row g-2" data-confirm="Close your account? This cannot be undone after 30 days.">{{ m.csrf() }}
+        <form method="post" action="{{ url_for('profile.deactivate') }}" class="row g-2" data-confirm="Close your account? This cannot be undone after 30 days." data-confirm-ok="Yes, close my account">{{ m.csrf() }}
           {{ m.field('password', 'Password', type='password', required=true, col='col-md-6', attrs='autocomplete="current-password"') }}
           {{ m.field('confirm_text', 'Type DELETE', required=true, col='col-md-6', attrs='autocomplete="off"') }}
           <div class="col-12 text-end"><button class="btn btn-danger" type="submit">Close my account</button></div>

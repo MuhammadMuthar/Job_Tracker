@@ -13,6 +13,19 @@
   {% endfor %}
 </div>
 
+{# Interim home of the four charts that used to crowd the dashboard. The My progress page redesign will re-lay them out. #}
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Application funnel</div>
+    <div class="card-body" style="height: 280px"><canvas id="chart-funnel" aria-label="Funnel chart"></canvas></div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Applications per week</div>
+    <div class="card-body" style="height: 280px"><canvas id="chart-weekly" aria-label="Applications per week"></canvas></div></div></div>
+  <div class="col-lg-7"><div class="card h-100"><div class="card-header">Success by source</div>
+    <div class="card-body" style="height: 280px"><canvas id="chart-source" aria-label="Success by source"></canvas></div></div></div>
+  <div class="col-lg-5"><div class="card h-100"><div class="card-header">Pipeline</div>
+    <div class="card-body" style="height: 280px"><canvas id="chart-pipeline" aria-label="Pipeline by status"></canvas></div></div></div>
+</div>
+<script id="dashboard-data" type="application/json">{{ dict(funnel=stats.funnel, weekly=stats.weekly, pipeline=stats.pipeline, by_channel=by_channel_overview)|tojson }}</script>
+
 <div class="row g-3 mb-3">
   <div class="col-lg-6"><div class="card h-100"><div class="card-header">Which resume works best?</div>
     <div class="card-body" style="height: 280px"><canvas id="c-resume"></canvas></div></div></div>
@@ -42,6 +55,7 @@
 {% endblock %}
 {% block scripts %}
 <script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 <script>
   "use strict";
   document.addEventListener("DOMContentLoaded", () => {

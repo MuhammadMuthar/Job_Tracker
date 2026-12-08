@@ -17,7 +17,8 @@ def my_ids(client):
 
 
 PAGES = [
-    ("/", ["Application funnel", "Applications per week", "Success by source", "chart-funnel"]),
+    ("/", ["Add application", "needs you today"]),
+    ("/insights", ["Application funnel", "Applications per week", "Success by source", "chart-funnel"]),
     ("/jobs", ["Search jobs"]),
     ("/jobs?q=data+analyst", ["Search jobs"]),
     ("/jobs/recommended", ["Jobs for you"]),
@@ -119,5 +120,5 @@ def test_delete_offers_undo(fresh):
 
 def test_dashboard_embeds_iso_dates(demo):
     """|tojson must use the app's JSON provider: ISO dates, not 'Mon, 14 Sep 2026 00:00:00 GMT'."""
-    html = demo.get("/").get_data(as_text=True)
+    html = demo.get("/insights").get_data(as_text=True)
     assert "GMT" not in html.split('id="dashboard-data"', 1)[1].split("</script>", 1)[0]

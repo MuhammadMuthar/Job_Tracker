@@ -72,17 +72,17 @@ _lookup_lock = threading.Lock()
 # The database stays the source of truth for WHICH colour a status has; this only
 # swaps the stock Bootstrap hex codes for calmer tones that work in light and dark
 # mode. An unknown colour (a status someone adds later) is shown as stored.
-STATUS_TONES = {
-    "#0d6efd": "#3b55ff",   # applied
-    "#6610f2": "#7a5cfa",   # screening
-    "#6f42c1": "#a35be8",   # assessment
-    "#fd7e14": "#e07b2e",   # interviewing
-    "#20c997": "#12a594",   # offer
-    "#198754": "#1f9d57",   # accepted
-    "#adb5bd": "#98a0b4",   # declined
-    "#dc3545": "#e5484d",   # rejected
-    "#6c757d": "#6b7280",   # withdrawn
-    "#ffc107": "#c99a2e",   # ghosted / no response
+STATUS_TONES = {            # the "Campus Notebook" palette: muted, readable on paper
+    "#0d6efd": "#3f63ad",   # applied
+    "#6610f2": "#6f5fb0",   # screening
+    "#6f42c1": "#94569f",   # assessment
+    "#fd7e14": "#cf7a22",   # interviewing
+    "#20c997": "#2c8a7e",   # offer
+    "#198754": "#3a8a4a",   # accepted
+    "#adb5bd": "#9c9686",   # declined
+    "#dc3545": "#c0453a",   # rejected
+    "#6c757d": "#767b88",   # withdrawn
+    "#ffc107": "#b98a1d",   # ghosted / no response
 }
 
 
@@ -242,6 +242,29 @@ def register(app: Flask) -> None:
         if not value:
             return ""
         return value.replace(tzinfo=timezone.utc).astimezone(forms.user_tz()).strftime(fmt)
+
+    @app.template_filter("friendly")
+    def _friendly(value: datetime | None) -> str:
+        """'Today, 8:00 pm' / 'Tomorrow, 10:30 am' / 'Fri 11 Dec, 2:00 pm' in the user's time zone."""
+        if not value:
+            return ""
+        tz = forms.user_tz()
+        local = value.replace(tzinfo=timezone.utc).astimezone(tz)
+        days = (local.date() - datetime.now(tz).date()).days
+        clock = local.strftime("%I:%M %p").lstrip("0").lower()
+        day = {0: "Today", 1: "Tomorrow", -1: "Yesterday"}.get(days) or local.strftime("%a %d %b")
+        return f"{day}, {clock}"
+
+    @app.template_filter("daysago")
+    def _daysago(value: datetime | None) -> str:
+        """'3 days ago' / 'yesterday' / 'earlier today' for a past moment (calendar days, user's time zone)."""
+        if not value:
+            return ""
+        tz = forms.user_tz()
+        days = (datetime.now(tz).date() - value.replace(tzinfo=timezone.utc).astimezone(tz).date()).days
+        if days <= 0:
+            return "earlier today"
+        return "yesterday" if days == 1 else f"{days} days ago"
 
     @app.template_filter("localinput")
     def _localinput(value: datetime | None) -> str:

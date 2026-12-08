@@ -18,14 +18,18 @@
   {# Libraries and fonts are served from static/vendor (exact versions, licences in LICENSES.txt),
      so the demo works without internet. #}
   <link rel="preload" href="{{ url_for('static', filename='vendor/fonts/inter-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ url_for('static', filename='vendor/fonts/fraunces-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/shell.css') }}">
   {% block head %}{% endblock %}
 </head>
 <body>
+{% import "_pip.html" as pip %}
 <div id="jt-progress" aria-hidden="true"></div>
 {% set ep = request.endpoint or '' %}
+{% set bp = ep.split('.')[0] %}
 
 {% macro flashes() %}
   {% with messages = get_flashed_messages(with_categories=true) %}
@@ -33,16 +37,17 @@
       {# A message may carry an Undo action: "text|undo:/url" (see applications.delete). #}
       {% set text, _, undo = message.partition('|undo:') %}
       {% set cat = category if category != 'message' else 'info' %}
-      <div class="alert alert-{{ cat }} alert-dismissible fade show d-flex align-items-center gap-2 jt-flash" role="alert">
-        <i class="bi bi-{{ {'success': 'check-circle', 'danger': 'exclamation-octagon', 'warning': 'exclamation-triangle'}.get(cat, 'info-circle') }}"></i>
-        <span>{{ text }}</span>
+      <div class="jt-flash {{ cat }}" role="{{ 'alert' if cat in ('danger', 'warning') else 'status' }}">
+        {% if cat == 'success' %}{{ pip.pip('done', 48) }}
+        {% else %}<i class="bi bi-notice bi-{{ {'danger': 'exclamation-octagon', 'warning': 'exclamation-triangle'}.get(cat, 'info-circle') }}"></i>{% endif %}
+        <span class="msg">{{ text }}</span>
         {% if undo %}
-          <form method="post" action="{{ undo }}" class="ms-2">
+          <form method="post" action="{{ undo }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="btn btn-sm btn-outline-dark" type="submit"><i class="bi bi-arrow-counterclockwise"></i> Undo</button>
+            <button class="btn btn-sm btn-outline-secondary" type="submit"><i class="bi bi-arrow-counterclockwise"></i> Undo</button>
           </form>
         {% endif %}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-dismiss-flash aria-label="Close"></button>
       </div>
     {% endfor %}
   {% endwith %}
@@ -55,47 +60,55 @@
 {% endmacro %}
 
 {% if session.user_id %}
-{% macro nav_link(endpoint_test, url, icon, label, badge=none) %}
-  <a class="jt-nav-link {{ 'active' if endpoint_test }}" href="{{ url }}" {{ 'aria-current="page"'|safe if endpoint_test }}>
-    <i class="bi bi-{{ icon }}"></i><span>{{ label }}</span>
-    {% if badge %}<span class="jt-count" title="Overdue">{{ badge }}</span>{% endif %}
-  </a>
-{% endmacro %}
-<div class="jt-shell">
-  <aside class="jt-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar" aria-label="Main menu">
-    <div class="offcanvas-body">
-      <a class="jt-brand" href="{{ url_for('dashboard.index') }}"><span class="jt-mark">JT</span>Job Tracker</a>
-      <nav class="jt-nav">
-        <div class="jt-nav-group">
-          <div class="eyebrow">Workspace</div>
-          {{ nav_link(ep == 'dashboard.index', url_for('dashboard.index'), 'grid-1x2', 'Dashboard') }}
-          {{ nav_link(ep.startswith('applications.'), url_for('applications.board'), 'kanban', 'Applications') }}
-          {{ nav_link(ep == 'interviews.calendar', url_for('interviews.calendar'), 'calendar3', 'Calendar') }}
-          {{ nav_link(ep.startswith('reminders.'), url_for('reminders.index'), 'bell', 'Reminders', overdue_count) }}
-          {{ nav_link(ep.startswith('offers.'), url_for('offers.index'), 'cash-stack', 'Offers') }}
-        </div>
-        <div class="jt-nav-group">
-          <div class="eyebrow">Jobs</div>
-          {{ nav_link(ep in ('jobs.search', 'jobs.detail', 'jobs.apply'), url_for('jobs.search'), 'search', 'Search jobs') }}
-          {{ nav_link(ep == 'jobs.recommended', url_for('jobs.recommended'), 'stars', 'Jobs for you') }}
-          {{ nav_link(ep == 'jobs.saved', url_for('jobs.saved'), 'bookmark', 'Saved jobs') }}
-        </div>
-        <div class="jt-nav-group">
-          <div class="eyebrow">Network &amp; analytics</div>
-          {{ nav_link(ep.startswith('contacts.'), url_for('contacts.index'), 'people', 'Contacts') }}
-          {{ nav_link(ep == 'insights.index', url_for('insights.index'), 'graph-up-arrow', 'My insights') }}
-          {{ nav_link(ep == 'insights.market', url_for('insights.market'), 'globe2', 'Job market') }}
-        </div>
-      </nav>
-      <div class="jt-sidebar-foot dropup">
-        {% set initials = session.full_name.split()|map('first')|join|upper %}
-        <button class="jt-user" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-          <span class="jt-avatar">{{ initials[:2] }}</span>
-          <span class="min-w-0 flex-fill"><span class="name d-block text-truncate">{{ session.full_name }}</span><span class="sub d-block">Account</span></span>
-          <i class="bi bi-chevron-expand text-body-tertiary"></i>
-        </button>
-        <ul class="dropdown-menu w-100">
-          <li><a class="dropdown-item" href="{{ url_for('profile.index') }}"><i class="bi bi-gear me-2"></i>Profile and settings</a></li>
+{# The five places a student can go. Everything else is a tab inside one of them. #}
+{% set sections = [
+  ('today',        'Today',        'house-heart',    url_for('dashboard.index'),        ['dashboard']),
+  ('applications', 'Applications', 'kanban',         url_for('applications.board'),     ['applications', 'offers']),
+  ('jobs',         'Jobs',         'search',         url_for('jobs.search'),            ['jobs']),
+  ('calendar',     'Calendar',     'calendar3',      url_for('interviews.calendar'),    ['interviews', 'reminders']),
+  ('me',           'Me',           'person-circle',  url_for('profile.index'),          ['profile', 'contacts', 'insights']),
+] %}
+{% set subtabs = {
+  'applications': [('Board', url_for('applications.board'), ep in ('applications.board', 'applications.detail')),
+                   ('Needs follow-up', url_for('applications.stale'), ep == 'applications.stale'),
+                   ('Offers', url_for('offers.index'), ep == 'offers.index')],
+  'jobs':         [('Search', url_for('jobs.search'), ep in ('jobs.search', 'jobs.detail', 'jobs.apply')),
+                   ('For you', url_for('jobs.recommended'), ep == 'jobs.recommended'),
+                   ('Saved', url_for('jobs.saved'), ep == 'jobs.saved')],
+  'calendar':     [('Interviews', url_for('interviews.calendar'), ep == 'interviews.calendar'),
+                   ('Reminders', url_for('reminders.index'), ep.startswith('reminders.'))],
+  'me':           [('Profile', url_for('profile.index'), ep.startswith('profile.')),
+                   ('Contacts', url_for('contacts.index'), ep.startswith('contacts.')),
+                   ('My progress', url_for('insights.index'), ep == 'insights.index'),
+                   ('Job market', url_for('insights.market'), ep == 'insights.market')],
+} %}
+{% set current = namespace(key=none) %}
+{% for key, label, icon, url, blueprints in sections %}{% if bp in blueprints %}{% set current.key = key %}{% endif %}{% endfor %}
+{% set initials = session.full_name.split()|map('first')|join|upper %}
+
+<a class="jt-skip" href="#main">Skip to content</a>
+<header class="jt-top">
+  <div class="jt-top-in">
+    <a class="jt-brand" href="{{ url_for('dashboard.index') }}">{{ pip.pip_mark(34) }}Job Tracker</a>
+    <nav class="jt-tabs" aria-label="Main">
+      {% for key, label, icon, url, blueprints in sections %}
+        <a class="jt-tab {{ 'active' if key == current.key }}" href="{{ url }}" {{ 'aria-current="page"'|safe if key == current.key }}>{{ label }}{% if key == 'calendar' and overdue_count %}<span class="jt-count" title="Overdue reminders">{{ overdue_count }}</span>{% endif %}</a>
+      {% endfor %}
+    </nav>
+    <div class="jt-top-end">
+      <form class="jt-search" method="get" action="{{ url_for('jobs.search') }}" role="search">
+        <i class="bi bi-search"></i>
+        <input class="form-control" type="search" name="q" placeholder="Search jobs" aria-label="Search jobs" id="jt-global-search" value="{{ request.args.get('q', '') if ep == 'jobs.search' else '' }}">
+      </form>
+      <a class="jt-icon-btn" href="{{ url_for('reminders.index', state='overdue') if overdue_count else url_for('reminders.index') }}" aria-label="Reminders{{ ', ' ~ overdue_count ~ ' overdue' if overdue_count }}" title="Reminders">
+        <i class="bi bi-bell"></i>{% if overdue_count %}<span class="dot"></span>{% endif %}
+      </a>
+      <div class="dropdown">
+        <button class="jt-avatar" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu for {{ session.full_name }}">{{ initials[:2] }}</button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li class="px-3 py-2 small text-body-secondary">{{ session.full_name }}</li>
+          <li><a class="dropdown-item" href="{{ url_for('profile.index') }}"><i class="bi bi-person me-2"></i>Profile and settings</a></li>
+          <li><button class="dropdown-item" type="button" data-theme-toggle><i class="bi bi-circle-half me-2"></i>Switch light / dark</button></li>
           <li><hr class="dropdown-divider"></li>
           <li><form method="post" action="{{ url_for('auth.logout') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -103,30 +116,24 @@
         </ul>
       </div>
     </div>
-  </aside>
-
-  <div class="jt-main">
-    <header class="jt-topbar">
-      <button class="jt-icon-btn d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Menu"><i class="bi bi-list"></i></button>
-      <form class="jt-search" method="get" action="{{ url_for('jobs.search') }}" role="search">
-        <i class="bi bi-search"></i>
-        <input class="form-control" type="search" name="q" placeholder="Search jobs…" aria-label="Search jobs" id="jt-global-search" value="{{ request.args.get('q', '') if ep == 'jobs.search' else '' }}">
-        <kbd>/</kbd>
-      </form>
-      <div class="ms-auto d-flex align-items-center gap-2">
-        <a class="jt-icon-btn position-relative" href="{{ url_for('reminders.index', state='overdue') if overdue_count else url_for('reminders.index') }}" aria-label="Reminders" title="Reminders">
-          <i class="bi bi-bell"></i>{% if overdue_count %}<span class="position-absolute top-0 start-100 translate-middle p-1 rounded-circle" style="background: var(--jt-danger); border: 2px solid var(--jt-bg)"></span>{% endif %}
-        </a>
-        {{ theme_toggle() }}
-        <a class="btn btn-primary btn-sm d-none d-sm-inline-flex" href="{{ url_for('jobs.search') }}"><i class="bi bi-plus-lg"></i> New application</a>
-      </div>
-    </header>
-    <main class="jt-content {% block container %}container-xl{% endblock %}">
-      {{ flashes() }}
-      {% block content %}{% endblock %}
-    </main>
   </div>
-</div>
+</header>
+
+<main id="main" class="jt-content {% block container %}container-xl{% endblock %}">
+  {% if current.key in subtabs %}
+  <nav class="jt-subnav" aria-label="{{ current.key|capitalize }}">
+    {% for label, url, active in subtabs[current.key] %}<a href="{{ url }}" class="{{ 'active' if active }}" {{ 'aria-current="page"'|safe if active }}>{{ label }}</a>{% endfor %}
+  </nav>
+  {% endif %}
+  {{ flashes() }}
+  {% block content %}{% endblock %}
+</main>
+
+<nav class="jt-bottom" aria-label="Main (phone)">
+  {% for key, label, icon, url, blueprints in sections %}
+    <a href="{{ url }}" class="{{ 'active' if key == current.key }}" {{ 'aria-current="page"'|safe if key == current.key }}><i class="bi bi-{{ icon }}"></i>{{ label }}{% if key == 'calendar' and overdue_count %}<span class="jt-count">{{ overdue_count }}</span>{% endif %}</a>
+  {% endfor %}
+</nav>
 {% else %}
   {% block public %}
   <main class="jt-content container-xl">
@@ -137,7 +144,8 @@
   {% endblock %}
 {% endif %}
 
-<div id="toasts" class="toast-container position-fixed bottom-0 end-0 p-3"></div>
+<div class="jt-wait" id="jt-wait" role="status">{{ pip.pip('loading', 40) }}<span>Still loading, one moment…</span></div>
+<div id="toasts" class="toast-container position-fixed bottom-0 end-0 p-3 mb-5 mb-md-0"></div>
 <script id="jt-tones" type="application/json">{{ status_tones|tojson }}</script>
 <script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>

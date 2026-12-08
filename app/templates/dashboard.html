@@ -1,88 +1,117 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m with context %}
-{% block title %}Dashboard{% endblock %}
+{% import "_pip.html" as pip %}
+{% block title %}Today{% endblock %}
+{% block container %}jt-narrow{% endblock %}
 {% block content %}
 {% set k = stats.kpi %}
-{% call m.page_header('Overview', 'Hello, ' ~ session.full_name.split(' ')[0], 'Here is where your job search stands today.') %}
-  <a class="btn btn-outline-secondary" href="{{ url_for('jobs.recommended') }}"><i class="bi bi-stars"></i> Jobs for you</a>
-  <a class="btn btn-primary" href="{{ url_for('jobs.search') }}"><i class="bi bi-search"></i> Find jobs</a>
-{% endcall %}
+{% set first_name = session.full_name.split(' ')[0] %}
+{% set n_todo = (overdue|length) + (upcoming|length) + (stale|length) %}
+{% set late = k.overdue_reminders or 0 %}
+{% set quiet = k.stale_applications or 0 %}
+{% set soon = k.interviews_next_7_days or 0 %}
 
-{% if k.overdue_reminders or k.stale_applications %}
-<div class="attention" role="status">
-  <span class="eyebrow">Needs attention</span>
-  {% if k.overdue_reminders %}<a class="attention-chip" style="--tone: var(--jt-danger)" href="{{ url_for('reminders.index', state='overdue') }}"><span class="pulse"></span><span class="n">{{ k.overdue_reminders }}</span> overdue reminder{{ 's' if k.overdue_reminders != 1 }} <i class="bi bi-arrow-right"></i></a>{% endif %}
-  {% if k.stale_applications %}<a class="attention-chip" style="--tone: var(--jt-warning)" href="{{ url_for('applications.stale') }}"><span class="pulse"></span><span class="n">{{ k.stale_applications }}</span> application{{ 's' if k.stale_applications != 1 }} quiet for {{ config.STALE_DAYS }}+ days <i class="bi bi-arrow-right"></i></a>{% endif %}
+<header class="today-head">
+  <div>
+    <p class="today-date">{{ today }}</p>
+    <h1>{{ hello }}, {{ first_name }}</h1>
+    <p class="lede">
+      {% if start %}Let's set up your tracker. It takes about two minutes.
+      {% elif late or quiet or soon %}Here is what needs you today.
+      {% else %}Nothing needs you right now.{% endif %}
+    </p>
+  </div>
+  {% if not start %}<a class="btn btn-primary btn-lg jt-cta" href="{{ url_for('jobs.search') }}"><i class="bi bi-plus-lg"></i> Add application</a>{% endif %}
+</header>
+
+{# ---------- first visit: three steps, with Pip ---------- #}
+{% if start %}
+<section class="start" aria-labelledby="start-h">
+  {{ pip.pip('welcome', 150) }}
+  <div>
+    <h2 id="start-h">Welcome to Job Tracker</h2>
+    <p>Keep every application, interview and follow-up in one place. Start here:</p>
+    <ol class="steps">
+      <li class="{{ 'done' if start.skills }}"><span class="t">Add your skills<small>So we can show how well each job matches you.</small></span>
+        <a class="btn btn-sm {{ 'btn-outline-secondary' if start.skills else 'btn-primary jt-cta' }}" href="{{ url_for('profile.index', tab='skills') }}">{{ 'Edit' if start.skills else 'Add skills' }}</a></li>
+      <li class="{{ 'done' if start.resumes }}"><span class="t">Upload a resume <span class="text-body-tertiary fw-normal">(optional)</span><small>PDF, up to 2 MB. Pick which one you used for each application.</small></span>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('profile.index', tab='resumes') }}">{{ 'Edit' if start.resumes else 'Upload' }}</a></li>
+      <li><span class="t">Add your first application<small>Find a job, then press Apply to start tracking it.</small></span>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('jobs.search') }}">Find a job</a></li>
+    </ol>
+  </div>
+</section>
+
+{% else %}
+
+{# ---------- an offer is waiting ---------- #}
+{% if k.pending_offers %}
+<div class="todo-banner" role="status">
+  <span><strong>{{ k.pending_offers }} offer{{ 's' if k.pending_offers != 1 }} waiting for your answer.</strong> <span class="text-body-secondary">Take your time, then accept or decline.</span></span>
+  <a class="btn btn-outline-secondary" href="{{ url_for('offers.index') }}">Review {{ 'offers' if k.pending_offers != 1 else 'offer' }}</a>
 </div>
 {% endif %}
 
-{# ---- stat cards (sp_dashboard_stats, set 1) ---- #}
-<div class="row g-3 mb-3">
-  {% for value, label, icon, hint, bar in [
-      (k.total_applications, 'Applications', 'send', k.active_applications ~ ' still active', none),
-      (k.response_rate_pct|pct, 'Response rate', 'reply', 'Avg ' ~ (k.avg_days_to_response or '–') ~ ' days to reply', k.response_rate_pct),
-      (k.interview_rate_pct|pct, 'Interview rate', 'people', k.interviews_next_7_days ~ ' interview' ~ ('s' if k.interviews_next_7_days != 1 else '') ~ ' in 7 days', k.interview_rate_pct),
-      (k.offer_rate_pct|pct, 'Offer rate', 'trophy', k.pending_offers ~ ' offer' ~ ('s' if k.pending_offers != 1 else '') ~ ' waiting for you', k.offer_rate_pct),
-  ] %}
-  <div class="col-6 col-lg-3">
-    <div class="card stat-card h-100"><div class="card-body">
-      <div class="stat-label">{{ label }}</div>
-      <div class="stat-value" data-count>{{ value }}</div>
-      <div class="stat-hint">{{ hint }}</div>
-      <span class="stat-icon"><i class="bi bi-{{ icon }}"></i></span>
-      {% if bar is not none %}<div class="stat-bar"><span style="--w: {{ bar|float }}%"></span></div>{% endif %}
-    </div></div>
-  </div>
-  {% endfor %}
-</div>
-
-{# ---- charts ---- #}
-<div class="row g-3 mb-3">
-  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Application funnel</div>
-    <div class="card-body" style="height: 280px"><canvas id="chart-funnel" aria-label="Funnel chart"></canvas></div></div></div>
-  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Applications per week</div>
-    <div class="card-body" style="height: 280px"><canvas id="chart-weekly" aria-label="Applications per week"></canvas></div></div></div>
-  <div class="col-lg-7"><div class="card h-100"><div class="card-header">Success by source</div>
-    <div class="card-body" style="height: 280px">
-      <canvas id="chart-source" aria-label="Success by source"></canvas></div></div></div>
-  <div class="col-lg-5"><div class="card h-100"><div class="card-header">Pipeline</div>
-    <div class="card-body" style="height: 280px"><canvas id="chart-pipeline" aria-label="Pipeline by status"></canvas></div></div></div>
-</div>
-
-{# ---- lists ---- #}
-<div class="row g-3">
-  <div class="col-lg-4"><div class="card h-100"><div class="card-header d-flex justify-content-between">Upcoming interviews <a class="small" href="{{ url_for('interviews.calendar') }}">Calendar</a></div>
-    <ul class="list-group list-group-flush">
-      {% for i in upcoming %}
-      <li class="list-group-item d-flex gap-3 align-items-start">{{ m.logo(i.company_name) }}
-        <div class="min-w-0"><a class="fw-semibold" href="{{ url_for('applications.detail', application_id=i.application_id) }}">{{ i.company_name }}</a>
-        <div class="small text-body-secondary">Round {{ i.round_no }} · {{ i.interview_type }} · {{ i.mode }}</div>
-        <div class="small mt-1 font-mono tnum" style="color: var(--jt-accent-ink)"><i class="bi bi-clock"></i> {{ i.start_at|localtime }}</div></div></li>
-      {% else %}<li class="list-group-item text-body-secondary">Nothing scheduled.</li>{% endfor %}
-    </ul></div></div>
-  <div class="col-lg-4"><div class="card h-100"><div class="card-header d-flex justify-content-between">Overdue reminders <a class="small" href="{{ url_for('reminders.index') }}">All</a></div>
-    <ul class="list-group list-group-flush">
+{% if n_todo %}
+  {% set i = namespace(n=0) %}
+  {% if overdue %}
+  <section class="todo-group is-late" style="--i: 0" aria-labelledby="g-late">
+    <header><h2 id="g-late">Overdue reminders<span class="n">{{ late }}</span></h2><a href="{{ url_for('reminders.index', state='overdue') }}">See all</a></header>
+    <ul class="todo-list">
       {% for r in overdue %}
-      <li class="list-group-item d-flex justify-content-between align-items-start gap-2">
-        <div><div class="fw-semibold">{{ r.title }}</div><div class="small text-danger tnum">{{ r.due_at|localtime }}{% if r.company_name %} · {{ r.company_name }}{% endif %}</div></div>
-        {{ m.post_button(url_for('reminders.complete', reminder_id=r.reminder_id), 'Done', 'btn btn-sm btn-outline-success', 'check') }}
+      <li class="todo-row">
+        <div class="todo-main"><span class="todo-title">{{ r.title }}</span>
+          <span class="todo-sub"><span class="late">Due {{ r.due_at|daysago }}</span>{% if r.company_name %} · {{ r.company_name }}{% endif %}</span></div>
+        {{ m.post_button(url_for('reminders.complete', reminder_id=r.reminder_id), 'Mark done', 'btn btn-outline-secondary', 'check2') }}
       </li>
-      {% else %}<li class="list-group-item text-body-secondary">You are up to date.</li>{% endfor %}
-    </ul></div></div>
-  <div class="col-lg-4"><div class="card h-100"><div class="card-header d-flex justify-content-between">Gone quiet <a class="small" href="{{ url_for('applications.stale') }}">All</a></div>
-    <ul class="list-group list-group-flush">
-      {% for a in stale %}
-      <li class="list-group-item d-flex gap-3 align-items-start">{{ m.logo(a.company_name) }}
-        <div class="min-w-0 flex-fill"><a class="fw-semibold" href="{{ url_for('applications.detail', application_id=a.application_id) }}">{{ a.company_name }}</a>
-        <div class="small text-body-secondary text-truncate">{{ a.title }} · {{ a.status_label }}</div></div>
-        <span class="badge text-bg-warning tnum" title="Days without activity">{{ a.days_inactive }}d</span></li>
-      {% else %}<li class="list-group-item text-body-secondary">No stale applications.</li>{% endfor %}
-    </ul></div></div>
-</div>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
 
-<script id="dashboard-data" type="application/json">{{ dict(funnel=stats.funnel, weekly=stats.weekly, pipeline=stats.pipeline, by_channel=by_channel)|tojson }}</script>
-{% endblock %}
-{% block scripts %}
-<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
-<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+  {% if upcoming %}
+  <section class="todo-group" style="--i: 1" aria-labelledby="g-soon">
+    <header><h2 id="g-soon">Interviews in the next 7 days<span class="n">{{ soon }}</span></h2><a href="{{ url_for('interviews.calendar') }}">Open calendar</a></header>
+    <ul class="todo-list">
+      {% for i in upcoming %}
+      <li class="todo-row">
+        <div class="todo-main"><a class="todo-title" href="{{ url_for('applications.detail', application_id=i.application_id) }}">{{ i.company_name }}</a>
+          <span class="todo-sub">{{ i.start_at|friendly }} · Round {{ i.round_no }}, {{ i.interview_type }} ({{ i.mode }})</span></div>
+        <a class="btn btn-outline-secondary" href="{{ url_for('applications.detail', application_id=i.application_id) }}">Prepare</a>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if stale %}
+  <section class="todo-group" style="--i: 2" aria-labelledby="g-quiet">
+    <header><h2 id="g-quiet">No news for {{ config.STALE_DAYS }}+ days<span class="n">{{ quiet }}</span></h2><a href="{{ url_for('applications.stale') }}">See all</a></header>
+    <ul class="todo-list">
+      {% for a in stale %}
+      <li class="todo-row">
+        <div class="todo-main"><a class="todo-title" href="{{ url_for('applications.detail', application_id=a.application_id) }}">{{ a.company_name }}</a>
+          <span class="todo-sub">{{ a.title }} · {{ a.days_inactive }} days since your last update</span></div>
+        <a class="btn btn-outline-secondary" href="{{ url_for('applications.detail', application_id=a.application_id) }}">Follow up</a>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+{% else %}
+  <section class="today-clear" aria-labelledby="clear-h">
+    {{ pip.pip('empty', 120) }}
+    <div>
+      <h2 id="clear-h">You're all caught up</h2>
+      <p>No overdue reminders, no interviews this week and no applications gone quiet. A good moment to look for something new.</p>
+      <p class="mt-3"><a class="btn btn-outline-secondary" href="{{ url_for('jobs.recommended') }}">See jobs for you</a></p>
+    </div>
+  </section>
+{% endif %}
+
+<footer class="today-foot">
+  <span><b>{{ k.total_applications }}</b> application{{ 's' if k.total_applications != 1 }}, <b>{{ k.active_applications }}</b> still active · <b>{{ k.response_rate_pct|pct }}</b> heard back · <b>{{ k.interview_rate_pct|pct }}</b> reached an interview</span>
+  <a href="{{ url_for('insights.index') }}">See my progress <i class="bi bi-arrow-right"></i></a>
+</footer>
+{% endif %}
 {% endblock %}

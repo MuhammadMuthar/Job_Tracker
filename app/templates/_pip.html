@@ -1,0 +1,54 @@
+{# Pip, the messenger pigeon. One inline SVG, flat colours from the theme tokens, no image files.
+   pose: welcome | empty | loading | error | done | idle
+   Decorative by default (aria-hidden); the text next to it carries the meaning. #}
+{% macro pip(pose='idle', size=112) -%}
+{% set happy = pose in ('welcome', 'done') %}
+<svg class="pip pip-{{ pose }}" viewBox="0 0 160 150" width="{{ size }}" height="{{ size * 150 // 160 }}" aria-hidden="true" focusable="false">
+  <g class="pip-line">
+    <path class="pip-tail" d="M54 112 L28 130 L62 128 Z" fill="var(--pip-wing)"/>
+    <path d="M69 130 v10 M91 130 v10 M63 141 h12 M85 141 h12" fill="none"/>
+    <g class="pip-body">
+      <ellipse cx="80" cy="96" rx="42" ry="37" fill="var(--pip-body)"/>
+      <ellipse cx="80" cy="104" rx="25" ry="23" fill="var(--pip-belly)" stroke="none"/>
+      {% if pose in ('idle', 'loading') %}
+      <g class="pip-env"><rect x="60" y="100" width="40" height="27" rx="4" fill="var(--pip-belly)"/><path d="M60 103 L80 118 L100 103" fill="none"/></g>
+      {% elif pose == 'done' %}
+      <g class="pip-env"><rect x="60" y="100" width="40" height="27" rx="4" fill="var(--pip-belly)"/><path d="M60 103 L80 118 L100 103" fill="none"/></g>
+      {% endif %}
+      <g class="pip-head">
+        <circle cx="80" cy="55" r="29" fill="var(--pip-body)"/>
+        <path d="M75 27 q-5 -11 5 -14 M85 27 q1 -11 11 -11" fill="none"/>
+        {% if happy %}
+          <path d="M60 54 q5 -7 10 0 M90 54 q5 -7 10 0" fill="none"/>
+        {% else %}
+          <circle class="pip-eye" cx="65" cy="54" r="4.2" fill="var(--jt-ink)" stroke="none"/><circle class="pip-eye" cx="95" cy="54" r="4.2" fill="var(--jt-ink)" stroke="none"/>
+        {% endif %}
+        {% if pose == 'error' %}<path d="M58 48 l12 -4 M102 48 l-12 -4" fill="none"/>{% endif %}
+        {% if pose == 'empty' %}<path d="M59 46 l12 -3 M101 46 l-12 -3" fill="none" stroke-width="3"/>{% endif %}
+        <path d="M73 60 L87 60 L80 71 Z" fill="var(--pip-beak)"/>
+        <circle cx="58" cy="64" r="4" fill="#f08a78" opacity=".55" stroke="none"/><circle cx="102" cy="64" r="4" fill="#f08a78" opacity=".55" stroke="none"/>
+      </g>
+    </g>
+    <g class="pip-wing pip-wing-l"><ellipse cx="40" cy="98" rx="10" ry="22" transform="rotate(14 40 98)" fill="var(--pip-wing)"/></g>
+    <g class="pip-wing pip-wing-r"><ellipse cx="120" cy="98" rx="10" ry="22" transform="rotate(-14 120 98)" fill="var(--pip-wing)"/></g>
+    {% if pose == 'error' %}
+      <g class="pip-env pip-env-dropped"><rect x="104" y="128" width="40" height="22" rx="4" fill="var(--pip-belly)" transform="rotate(-12 124 139)"/><path d="M104 130 L124 143 L144 130" fill="none" transform="rotate(-12 124 139)"/></g>
+      <path class="pip-sweat" d="M112 38 q6 9 0 12 q-6 -3 0 -12z" fill="#8fc3e8" stroke-width="2.5"/>
+    {% elif pose == 'done' %}
+      <g class="pip-spark" stroke-width="3.5" fill="none"><path d="M132 36 v-10 M144 46 h10 M138 56 l7 7"/></g>
+    {% endif %}
+  </g>
+</svg>
+{%- endmacro %}
+
+{# Small head only, for the brand mark in the top bar. #}
+{% macro pip_mark(size=30) -%}
+<svg class="pip-mark" viewBox="30 14 100 76" width="{{ size }}" height="{{ size * 76 // 100 }}" aria-hidden="true" focusable="false">
+  <g class="pip-line">
+    <circle cx="80" cy="55" r="29" fill="var(--pip-body)"/>
+    <path d="M75 27 q-5 -11 5 -14 M85 27 q1 -11 11 -11" fill="none"/>
+    <circle cx="65" cy="54" r="4.2" fill="var(--jt-ink)" stroke="none"/><circle cx="95" cy="54" r="4.2" fill="var(--jt-ink)" stroke="none"/>
+    <path d="M73 60 L87 60 L80 71 Z" fill="var(--pip-beak)"/>
+  </g>
+</svg>
+{%- endmacro %}
