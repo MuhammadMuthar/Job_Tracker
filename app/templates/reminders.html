@@ -1,44 +1,42 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m with context %}
 {% block title %}Reminders{% endblock %}
+{% block container %}container-xl jt-mid{% endblock %}
 {% block content %}
 {% set app_opts = [] %}{% for a in apps %}{% set _ = app_opts.append({'id': a.application_id, 'label': a.company_name ~ ' · ' ~ a.title}) %}{% endfor %}
-<div class="row g-3">
-  <div class="col-lg-8">
-    {{ m.page_header('Follow-ups', 'Reminders', 'Follow-ups, deadlines and networking. Overdue ones also show on the dashboard.') }}
-    <ul class="nav nav-tabs mb-3">
-      {% for key, label in [('upcoming', 'Upcoming'), ('overdue', 'Overdue'), ('done', 'Done')] %}
-      <li class="nav-item"><a class="nav-link {{ 'active' if tab == key }}" href="{{ url_for('reminders.index', state=key) }}">{{ label }}{% if key == 'overdue' and overdue_count %} <span class="badge text-bg-danger">{{ overdue_count }}</span>{% endif %}</a></li>
-      {% endfor %}
-    </ul>
-    <div class="card"><ul class="list-group list-group-flush">
-      {% for r in reminders %}
-      <li class="list-group-item d-flex justify-content-between align-items-start gap-2">
-        <div>
-          <div class="fw-semibold {{ 'text-decoration-line-through text-body-tertiary' if r.completed_at }}">{{ r.title }}</div>
-          <div class="small tnum {{ 'text-danger' if r.reminder_state == 'overdue' else 'text-body-secondary' }}">
-            {{ r.due_at|localtime }}{% if r.reminder_state == 'due_today' %} · <strong>today</strong>{% endif %}
-            · {{ r.reminder_type|replace('_', ' ') }}{% if r.created_by == 'system' %} · <i class="bi bi-robot" title="Created automatically"></i>{% endif %}</div>
-          {% if r.application_id %}<a class="small" href="{{ url_for('applications.detail', application_id=r.application_id) }}">{{ r.company_name }} · {{ r.job_title }}</a>{% endif %}
-        </div>
-        <div class="d-flex gap-1">
-          {% if not r.completed_at %}{{ m.post_button(url_for('reminders.complete', reminder_id=r.reminder_id), 'Done', 'btn btn-sm btn-success', 'check-lg') }}{% endif %}
-          {{ m.post_button(url_for('reminders.delete', reminder_id=r.reminder_id), '', 'btn btn-sm btn-outline-danger', 'trash', confirm='Delete this reminder?') }}
-        </div>
-      </li>
-      {% else %}<li class="list-group-item text-body-secondary py-4 text-center">Nothing here.</li>{% endfor %}
-    </ul></div>
-  </div>
-  <div class="col-lg-4">
-    <div class="card"><div class="card-header">New reminder</div><div class="card-body">
-      <form method="post" action="{{ url_for('reminders.add') }}" class="row g-2">{{ m.csrf() }}
-        {{ m.field('title', 'What', required=true) }}
-        {{ m.field('due_at', 'When (your time)', type='datetime-local', required=true) }}
-        {{ m.select('reminder_type', 'Type', [{'id': 'custom', 'label': 'Other'}, {'id': 'follow_up', 'label': 'Follow-up'}, {'id': 'networking', 'label': 'Networking'}, {'id': 'deadline', 'label': 'Deadline'}], blank=none) }}
-        {{ m.select('application_id', 'About an application (optional)', app_opts, blank='—') }}
-        <div class="col-12 d-grid"><button class="btn btn-primary" type="submit">Add</button></div>
-      </form>
-    </div></div>
-  </div>
+{% call m.page_header('', 'Reminders', 'Follow-ups, deadlines and people to message.') %}
+  <button class="btn btn-primary jt-cta" type="button" data-bs-toggle="collapse" data-bs-target="#new-reminder" aria-expanded="{{ 'true' if request.args.get('new') else 'false' }}"><i class="bi bi-plus-lg"></i> Add reminder</button>
+{% endcall %}
+
+<div class="collapse {{ 'show' if request.args.get('new') or old.get('title') }}" id="new-reminder">
+  <form method="post" action="{{ url_for('reminders.add') }}" class="panel row g-3">{{ m.csrf() }}
+    {{ m.field('title', 'What do you need to do?', required=true, attrs='placeholder="e.g. Email Hamza to say thanks"') }}
+    {{ m.field('due_at', 'When (your time)', type='datetime-local', required=true, col='col-md-6') }}
+    {{ m.select('reminder_type', 'Type', [{'id': 'custom', 'label': 'Other'}, {'id': 'follow_up', 'label': 'Follow-up'}, {'id': 'networking', 'label': 'Networking'}, {'id': 'deadline', 'label': 'Deadline'}], blank=none, col='col-md-6') }}
+    {{ m.select('application_id', 'About an application (optional)', app_opts, blank='None') }}
+    <div class="col-12 d-flex gap-2 justify-content-end"><button class="btn btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#new-reminder">Cancel</button><button class="btn btn-primary" type="submit">Save reminder</button></div>
+  </form>
 </div>
+
+<nav class="jt-subnav seg" aria-label="Show reminders">
+  {% for key, label in [('upcoming', 'Coming up'), ('overdue', 'Overdue'), ('done', 'Done')] %}
+  <a class="{{ 'active' if tab == key }}" href="{{ url_for('reminders.index', state=key) }}" {{ 'aria-current="page"'|safe if tab == key }}>{{ label }}{% if key == 'overdue' and overdue_count %} <span class="jt-count">{{ overdue_count }}</span>{% endif %}</a>
+  {% endfor %}
+</nav>
+
+{% if reminders %}
+<ul class="todo-list">
+  {% for r in reminders %}
+  <li class="todo-row {{ 'is-done' if r.completed_at }}">
+    <div class="todo-main"><span class="todo-title">{{ r.title }}</span>
+      <span class="todo-sub">{% if r.reminder_state == 'overdue' %}<span class="late">Overdue, was due {{ r.due_at|localtime('%d %b, %H:%M') }}</span>{% elif r.reminder_state == 'due_today' %}<strong>Today</strong>, {{ r.due_at|friendly|replace('Today, ', '') }}{% else %}{{ r.due_at|friendly }}{% endif %} · {{ r.reminder_type|replace('_', ' ') }}{% if r.created_by == 'system' %} · added automatically{% endif %}</span>
+      {% if r.application_id %}<a class="todo-sub" href="{{ url_for('applications.detail', application_id=r.application_id) }}">{{ r.company_name }} · {{ r.job_title }}</a>{% endif %}</div>
+    {% if not r.completed_at %}{{ m.post_button(url_for('reminders.complete', reminder_id=r.reminder_id), 'Mark done', 'btn btn-outline-secondary', 'check2') }}{% endif %}
+    {{ m.post_button(url_for('reminders.delete', reminder_id=r.reminder_id), '', 'btn btn-outline-secondary icon-only', 'trash', confirm='Delete the reminder “' ~ r.title ~ '”?', aria='Delete reminder ' ~ r.title) }}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+  {{ m.empty('bell', {'upcoming': 'Nothing coming up. Add a reminder so you remember to follow up.', 'overdue': 'Nothing is overdue. Nice.', 'done': 'Finished reminders will show up here.'}[tab]) }}
+{% endif %}
 {% endblock %}

@@ -1,18 +1,54 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m with context %}
-{% block title %}Apply{% endblock %}
+{% block title %}Apply: {{ job.title }}{% endblock %}
+{% block container %}jt-narrow{% endblock %}
 {% block content %}
-<div class="row justify-content-center"><div class="col-lg-8">
-  <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{{ url_for('jobs.search') }}">Jobs</a></li><li class="breadcrumb-item"><a href="{{ url_for('jobs.detail', job_id=job.job_id) }}">{{ job.title }}</a></li><li class="breadcrumb-item active" aria-current="page">Apply</li></ol></nav>
-  {{ m.page_header('New application', 'Log your application', job.title ~ ' · ' ~ job.company_name) }}
-  {% if not resumes %}<div class="alert alert-info">You have no resume yet. You can still apply, or <a href="{{ url_for('profile.index', tab='resumes') }}">upload one first</a>.</div>{% endif %}
-  <form class="card p-4" method="post" action="{{ url_for('jobs.apply_post', job_id=job.job_id) }}">
-    {{ m.csrf() }}
-    {{ m.application_fields(resumes, contacts) }}
-    <div class="d-flex justify-content-end gap-2 mt-4">
-      <a class="btn btn-outline-secondary" href="{{ url_for('jobs.detail', job_id=job.job_id) }}">Cancel</a>
-      <button class="btn btn-primary" type="submit"><i class="bi bi-send"></i> Save application</button>
+{% set resume_opts = [] %}{% for r in resumes %}{% set _ = resume_opts.append({'id': r.resume_id, 'label': r.title ~ (' ' ~ r.version_label if r.version_label else '') ~ (' (default)' if r.is_default else '')}) %}{% endfor %}
+{% set contact_opts = [] %}{% for c in contacts %}{% set _ = contact_opts.append({'id': c.contact_id, 'label': c.full_name ~ (' · ' ~ c.company_name if c.company_name else '')}) %}{% endfor %}
+<p class="crumb"><a href="{{ url_for('jobs.detail', job_id=job.job_id) }}"><i class="bi bi-arrow-left"></i> Back to the job</a></p>
+{% call m.page_header('', 'Add this application', job.title ~ ' at ' ~ job.company_name) %}{% endcall %}
+
+<form id="apply" method="post" action="{{ url_for('jobs.apply_post', job_id=job.job_id) }}" novalidate>
+  {{ m.csrf() }}
+  <ol class="stepper" aria-label="Steps" hidden>
+    <li data-dot="1">Resume</li><li data-dot="2">Your words</li><li data-dot="3">Review</li>
+  </ol>
+
+  <fieldset class="step" data-step="1">
+    <legend>Step 1 of 3 · Which resume, and how did you apply?</legend>
+    {% if not resumes %}<p class="todo-sub">You have no resume yet. You can still continue, or <a href="{{ url_for('profile.index', tab='resumes') }}">upload one first</a>.</p>{% endif %}
+    <div class="row g-3">
+      {{ m.select('resume_id', 'Resume you sent', resume_opts, none, blank='My default resume') }}
+      {{ m.select('channel_id', 'How did you apply?', lookups().channels, none, blank='Job board (default)') }}
+      {{ m.select('referral_contact_id', 'Did someone refer you?', contact_opts, none, blank='No, nobody') }}
     </div>
-  </form>
-</div></div>
+  </fieldset>
+
+  <fieldset class="step" data-step="2">
+    <legend>Step 2 of 3 · Anything you want to remember?</legend>
+    <div class="row g-3">
+      {{ m.textarea('cover_letter', 'Cover letter (optional)', rows=6) }}
+      {{ m.textarea('notes', 'Notes to yourself (optional)', rows=3) }}
+      <div class="col-12"><details class="more" {{ 'open' if old.get('applied_date') or old.get('priority') }}><summary>When did you apply, and how much do you want it?</summary>
+        <div class="row g-3 mt-1">
+          {{ m.field('applied_date', 'Applied on', type='date', col='col-sm-6', help='Leave empty for today') }}
+          {{ m.select('priority', 'How much do you want it?', [{'id': 5, 'label': '5 · top choice'}, {'id': 4, 'label': '4'}, {'id': 3, 'label': '3 · normal'}, {'id': 2, 'label': '2'}, {'id': 1, 'label': '1 · low'}], 3, blank=none, col='col-sm-6') }}
+        </div></details></div>
+    </div>
+  </fieldset>
+
+  <fieldset class="step" data-step="3">
+    <legend>Step 3 of 3 · Check and save</legend>
+    <dl class="facts" id="review"></dl>
+    <p class="todo-sub">We will also add a follow-up reminder for next week.</p>
+  </fieldset>
+
+  <div class="step-actions">
+    <a class="btn btn-outline-secondary" href="{{ url_for('jobs.detail', job_id=job.job_id) }}" data-cancel>Cancel</a>
+    <button class="btn btn-outline-secondary" type="button" data-back hidden>Back</button>
+    <button class="btn btn-primary jt-cta" type="button" data-next hidden>Next</button>
+    <button class="btn btn-primary jt-cta" type="submit" data-save><i class="bi bi-check-lg"></i> Save application</button>
+  </div>
+</form>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/apply.js') }}"></script>{% endblock %}

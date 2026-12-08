@@ -102,6 +102,6 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
 Licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org)
 
-=== fonts/jetbrains-mono-latin-wght-normal.woff2 (JetBrains Mono, via @fontsource-variable/jetbrains-mono 5.3.1)
-Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+=== fonts/fraunces-*-wght-normal.woff2 (Fraunces, via @fontsource-variable/fraunces 5.3.1)
+Copyright 2020 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)
 Licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org)

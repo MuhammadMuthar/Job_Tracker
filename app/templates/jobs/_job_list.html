@@ -1,30 +1,19 @@
-{# One row per job; used by search, recommendations. `jobs` rows come from sp_search_jobs or sp_recommend_jobs. #}
+{# One row per job; used by search and recommendations. `jobs` rows come from sp_search_jobs or sp_recommend_jobs. #}
 {% import "_macros.html" as m with context %}
-<div class="job-list">
+<ul class="jobs">
 {% for j in jobs %}
-  <a class="job-row" href="{{ url_for('jobs.detail', job_id=j.job_id) }}">
-    <div class="d-flex justify-content-between align-items-start gap-3">
-      <div class="d-flex gap-3 min-w-0 flex-fill">
-        {{ m.logo(j.company_name) }}
-        <div class="min-w-0">
-          <div class="job-title d-flex align-items-center gap-2">{{ j.title }}
-            {% if j.has_applied %}<span class="badge text-bg-primary">Applied</span>{% elif j.is_saved %}<span class="badge text-bg-info"><i class="bi bi-bookmark-fill"></i> Saved</span>{% endif %}</div>
-          <div class="text-body-secondary small">{{ j.company_name }}{% if j.city %} · {{ j.city }}, {{ j.country_code }}{% endif %}</div>
-          <div class="small mt-2 d-flex flex-wrap gap-1">
-            {% if j.work_mode %}<span class="badge text-bg-light">{{ j.work_mode }}</span>{% endif %}
-            {% if j.experience_level %}<span class="badge text-bg-light">{{ j.experience_level }}</span>{% endif %}
-            {% if j.employment_type %}<span class="badge text-bg-light">{{ j.employment_type }}</span>{% endif %}
-            {% if j.annual_salary_usd %}<span class="badge text-bg-light tnum">≈ {{ j.annual_salary_usd|money('USD') }}/yr</span>{% endif %}
-          </div>
-        </div>
-      </div>
-      <div class="text-end flex-shrink-0 d-flex flex-column align-items-end gap-1">
-        {{ m.match_pill(j.match_pct) }}
-        {% if j.required_total is defined and j.required_total is not none %}<div class="small text-body-secondary tnum">{{ j.required_have }}/{{ j.required_total }} required</div>{% endif %}
-        <div class="small text-body-tertiary tnum">{{ j.posted_date|dmy }}</div>
-      </div>
-      <i class="bi bi-arrow-up-right job-arrow d-none d-md-inline"></i>
+  <li class="jobrow">
+    {{ m.logo(j.company_name) }}
+    <div class="jobrow-main">
+      <a class="todo-title" href="{{ url_for('jobs.detail', job_id=j.job_id) }}">{{ j.title }}</a>
+      <span class="todo-sub">{{ j.company_name }}{% if j.city %} · {{ j.city }}, {{ j.country_code }}{% endif %}</span>
+      <span class="todo-sub tags">{{ [j.work_mode, j.experience_level, j.employment_type, ('about ' ~ (j.annual_salary_usd|money('USD')) ~ ' a year') if j.annual_salary_usd else none]|select|join(' · ') }}</span>
     </div>
-  </a>
+    <div class="jobrow-side">
+      {% if j.has_applied %}<span class="tag tag-ink">Applied</span>{% elif j.is_saved %}<span class="tag"><i class="bi bi-bookmark-fill"></i> Saved</span>{% endif %}
+      {% if j.match_pct is not none %}<span class="match {{ 'high' if j.match_pct|float >= 70 else ('mid' if j.match_pct|float >= 40 else '') }}" title="How many of the job's skills you have">{{ '%.0f'|format(j.match_pct|float) }}% match</span>{% endif %}
+      <span class="todo-sub">Posted {{ j.posted_date|dmy }}</span>
+    </div>
+  </li>
 {% endfor %}
-</div>
+</ul>

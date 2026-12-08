@@ -1,10 +1,11 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m with context %}
 {% block title %}Jobs for you{% endblock %}
+{% block container %}container-xl jt-mid{% endblock %}
 {% block content %}
-{% call m.page_header('Discover', 'Jobs for you', "Ranked by how many of the job's skills you have (required skills count double), then your location, level and salary preferences.") %}
-  <a class="btn btn-outline-secondary" href="{{ url_for('profile.index', tab='skills') }}"><i class="bi bi-sliders"></i> My skills and preferences</a>
+{% call m.page_header('', 'Jobs for you', 'Ordered by how many of the job\'s skills you have, then by your location, level and pay preferences.') %}
+  <a class="btn btn-outline-secondary" href="{{ url_for('profile.index', tab='skills') }}">Edit my skills</a>
 {% endcall %}
 {% if jobs %}{% include "jobs/_job_list.html" %}
-{% else %}{{ m.empty('stars', 'Add your skills to get recommendations.', url_for('profile.index', tab='skills'), 'Add skills') }}{% endif %}
+{% else %}{{ m.empty('stars', 'Add your skills and we will suggest jobs that fit them.', url_for('profile.index', tab='skills'), 'Add skills') }}{% endif %}
 {% endblock %}

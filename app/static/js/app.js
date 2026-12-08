@@ -44,6 +44,26 @@ const JT = (() => {
     t.show();
   }
 
+  /** Our own confirm box (a <dialog>: focus is trapped, Esc cancels). Resolves true for "Yes". */
+  function confirmDialog(message, okLabel = "Yes, delete") {
+    return new Promise(resolve => {
+      const d = document.createElement("dialog");
+      d.className = "jt-confirm";
+      d.setAttribute("aria-labelledby", "jt-confirm-msg");
+      d.innerHTML = `<p id="jt-confirm-msg"></p><div class="actions"><button type="button" class="btn btn-outline-secondary" data-no>Cancel</button><button type="button" class="btn btn-danger" data-yes></button></div>`;
+      d.querySelector("p").textContent = message;
+      d.querySelector("[data-yes]").textContent = okLabel;
+      const finish = yes => { d.close(); d.remove(); resolve(yes); };
+      d.querySelector("[data-no]").addEventListener("click", () => finish(false));
+      d.querySelector("[data-yes]").addEventListener("click", () => finish(true));
+      d.addEventListener("cancel", e => { e.preventDefault(); finish(false); });
+      d.addEventListener("click", e => { if (e.target === d) finish(false); });
+      document.body.append(d);
+      d.showModal();
+      d.querySelector("[data-no]").focus();               // the safe choice has focus
+    });
+  }
+
   /** <input data-autocomplete="/api/skills" data-target="skill_id">: fills a hidden id field. */
   function autocomplete(input) {
     const hidden = input.form.querySelector(`input[name="${input.dataset.target}"]`);
@@ -209,7 +229,14 @@ const JT = (() => {
   function progress() {
     const bar = document.getElementById("jt-progress");
     if (!bar) return;
-    const start = () => { bar.classList.remove("run"); void bar.offsetWidth; bar.classList.add("run"); };
+    const wait = document.getElementById("jt-wait");
+    let waitTimer;
+    // After 1 s of waiting, Pip shows up with a "still loading" note. Faster pages never see it.
+    const start = () => {
+      bar.classList.remove("run"); void bar.offsetWidth; bar.classList.add("run");
+      clearTimeout(waitTimer);
+      if (wait) waitTimer = setTimeout(() => wait.classList.add("show"), 1000);
+    };
     document.addEventListener("click", e => {
       const a = e.target.closest("a[href]");
       if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || a.target === "_blank" || a.hasAttribute("download")) return;
@@ -218,21 +245,30 @@ const JT = (() => {
       if (a.dataset.bsToggle) return;
       start();
     });
-    document.addEventListener("submit", e => { if (!e.defaultPrevented) start(); });
-    window.addEventListener("pageshow", () => bar.classList.remove("run"));
+    document.addEventListener("submit", e => { if (!e.defaultPrevented && !e.target.hasAttribute("data-confirm")) start(); });
+    window.addEventListener("pageshow", () => { bar.classList.remove("run"); clearTimeout(waitTimer); if (wait) wait.classList.remove("show"); });
   }
 
   document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll("input[data-autocomplete]").forEach(autocomplete);
     // <form data-confirm="Delete this?"> asks before submitting (destructive actions only).
     document.querySelectorAll("form[data-confirm]").forEach(f =>
-      f.addEventListener("submit", e => { if (!window.confirm(f.dataset.confirm)) e.preventDefault(); }));
+      f.addEventListener("submit", e => {
+        if (f.dataset.confirmed) return;                // second pass, after "Yes"
+        e.preventDefault();
+        confirmDialog(f.dataset.confirm, f.dataset.confirmOk).then(yes => {
+          if (!yes) return;
+          f.dataset.confirmed = "1";
+          f.requestSubmit(e.submitter || undefined);
+        });
+      }));
     // Bootstrap tooltips
     document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => new bootstrap.Tooltip(el));
     // Re-open the tab named in ?tab= or #tab
     const tab = new URLSearchParams(location.search).get("tab") || location.hash.slice(1);
     if (tab) { const btn = document.querySelector(`[data-bs-target="#tab-${tab}"]`); if (btn) new bootstrap.Tab(btn).show(); }
 
+    document.querySelectorAll("[data-dismiss-flash]").forEach(b => b.addEventListener("click", () => b.closest(".jt-flash").remove()));
     document.querySelectorAll("[data-theme-toggle]").forEach(b => b.addEventListener("click", () => toggleTheme(b)));
     // Keyboard: "/" focuses the job search, "t" switches the theme (not while typing).
     document.addEventListener("keydown", e => {
@@ -253,5 +289,5 @@ const JT = (() => {
     chartDefaults();
   });
 
-  return { json, toast, bar, css, tone, series, chartDefaults };
+  return { json, toast, confirmDialog, bar, css, tone, series, chartDefaults };
 })();

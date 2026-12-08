@@ -4,6 +4,8 @@ import io
 
 from flask import Blueprint, Response, render_template, request
 
+from blueprints.dashboard import _stats
+
 import db
 from core import login_required, lookups, uid
 
@@ -31,7 +33,7 @@ def index():
     data = {key: db.query(sql, (user,)) for key, sql in _INSIGHT_VIEWS.items()}
     data["rates"] = data["rates"][0] if data["rates"] else {}
     data["speed"] = data["speed"][0] if data["speed"] else {}
-    return render_template("insights.html", **data)
+    return render_template("insights.html", stats=_stats(), by_channel_overview=data["by_channel"], **data)
 
 
 @bp.get("/insights/export.csv")

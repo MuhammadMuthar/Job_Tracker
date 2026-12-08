@@ -1,11 +1,12 @@
 {% extends "base.html" %}
-{% block title %}{{ code }}{% endblock %}
+{% import "_pip.html" as pip %}
+{% block title %}Something went wrong{% endblock %}
+{% block container %}jt-narrow{% endblock %}
 {% block content %}
-<div class="row justify-content-center"><div class="col-md-7 col-lg-5">
-  <div class="empty mt-5">
-    <div class="error-code">{{ code }}</div>
-    <p class="lead mt-3">{{ message }}</p>
-    <a class="btn btn-primary" href="{{ url_for('dashboard.index') if session.user_id else url_for('auth.login') }}">Go back home</a>
-  </div>
-</div></div>
+<div class="pip-panel mt-4">
+  {{ pip.pip('error', 150) }}
+  <h2>{{ 'We could not find that page' if code == 404 else 'Something went wrong' }}</h2>
+  <p>{{ message }} <span class="text-body-tertiary">(error {{ code }})</span></p>
+  <a class="btn btn-primary" href="{{ url_for('dashboard.index') if session.user_id else url_for('auth.login') }}">{{ 'Back to Today' if session.user_id else 'Back to log in' }}</a>
+</div>
 {% endblock %}
