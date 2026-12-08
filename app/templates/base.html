@@ -103,6 +103,7 @@
         <i class="bi bi-search"></i>
         <input class="form-control" type="search" name="q" placeholder="Search jobs" aria-label="Search jobs" id="jt-global-search" value="{{ request.args.get('q', '') if ep == 'jobs.search' else '' }}">
       </form>
+      {{ theme_toggle() }}
       <a class="jt-icon-btn" href="{{ url_for('reminders.index', state='overdue') if overdue_count else url_for('reminders.index') }}" aria-label="Reminders{{ ', ' ~ overdue_count ~ ' overdue' if overdue_count }}" title="Reminders">
         <i class="bi bi-bell"></i>{% if overdue_count %}<span class="dot"></span>{% endif %}
       </a>
