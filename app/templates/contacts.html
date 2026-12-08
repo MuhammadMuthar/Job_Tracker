@@ -1,47 +1,55 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m with context %}
 {% block title %}Contacts{% endblock %}
+{% block container %}container-xl jt-mid{% endblock %}
 {% block content %}
-{% call m.page_header('Network', 'Contacts', 'Recruiters, referrers and interviewers, and how often each one helped.') %}
-    <form method="get" class="jt-search" style="max-width: 16rem"><i class="bi bi-search"></i><input class="form-control" name="q" value="{{ q }}" placeholder="Search by name" aria-label="Search"></form>
-    <button class="btn btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#contact-new"><i class="bi bi-person-plus"></i> Add contact</button>
+{% call m.page_header('', 'Contacts', 'Recruiters, referrers and interviewers you have met.') %}
+  <button class="btn btn-primary jt-cta" type="button" data-bs-toggle="collapse" data-bs-target="#contact-new"><i class="bi bi-person-plus"></i> Add contact</button>
 {% endcall %}
 
 {% macro contact_form(c=none) %}
-<form method="post" action="{{ url_for('contacts.update', contact_id=c.contact_id) if c else url_for('contacts.create') }}" class="row g-2">
+<form method="post" action="{{ url_for('contacts.update', contact_id=c.contact_id) if c else url_for('contacts.create') }}" class="panel row g-3">
   {{ m.csrf() }}
-  {{ m.field('full_name', 'Name', c.full_name if c else none, required=true, col='col-md-4') }}
-  {{ m.field('job_title', 'Job title', c.job_title if c else none, col='col-md-4') }}
-  <div class="col-md-4"><label class="form-label">Company</label>
-    <input class="form-control" name="company_text" value="{{ c.company_name if c and c.company_name else '' }}" data-autocomplete="/api/companies" data-target="company_id" placeholder="Start typing">
+  {{ m.field('full_name', 'Name', c.full_name if c else none, required=true, col='col-md-6') }}
+  {{ m.field('job_title', 'Their job title', c.job_title if c else none, col='col-md-6') }}
+  <div class="col-md-6"><label class="form-label" for="company_text-{{ c.contact_id if c else 'new' }}">Company</label>
+    <input class="form-control" id="company_text-{{ c.contact_id if c else 'new' }}" name="company_text" value="{{ c.company_name if c and c.company_name else '' }}" data-autocomplete="/api/companies" data-target="company_id" placeholder="Start typing, then pick it from the list">
     <input type="hidden" name="company_id" value="{{ c.company_id if c and c.company_id else '' }}"></div>
-  {{ m.field('email', 'E-mail', c.email if c else none, type='email', col='col-md-4') }}
-  {{ m.field('phone', 'Phone', c.phone if c else none, col='col-md-4', help='International form, e.g. +923001234567') }}
-  {{ m.field('linkedin_url', 'LinkedIn', c.linkedin_url if c else none, col='col-md-4', attrs='placeholder="https://www.linkedin.com/in/..."') }}
-  {{ m.textarea('notes', 'Notes', c.notes if c else none, rows=2) }}
-  <div class="col-12 text-end"><button class="btn btn-primary" type="submit">Save</button></div>
+  {{ m.field('email', 'E-mail', c.email if c else none, type='email', col='col-md-6') }}
+  <div class="col-12"><details class="more" {{ 'open' if c and (c.phone or c.linkedin_url or c.notes) }}><summary>More details (phone, LinkedIn, notes)</summary><div class="row g-3 mt-1">
+    {{ m.field('phone', 'Phone', c.phone if c else none, col='col-md-6', help='With country code, for example +923001234567') }}
+    {{ m.field('linkedin_url', 'LinkedIn', c.linkedin_url if c else none, col='col-md-6', attrs='placeholder="https://www.linkedin.com/in/..."') }}
+    {{ m.textarea('notes', 'Notes', c.notes if c else none, rows=2) }}
+  </div></details></div>
+  <div class="col-12 d-flex justify-content-end gap-2"><button class="btn btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="{{ '#contact-' ~ c.contact_id if c else '#contact-new' }}">Cancel</button><button class="btn btn-primary" type="submit">Save contact</button></div>
 </form>
 {% endmacro %}
 
-<div class="collapse {{ 'show' if old.get('full_name') }}" id="contact-new"><div class="card card-body mb-3">{{ contact_form() }}</div></div>
+<div class="collapse {{ 'show' if old.get('full_name') }}" id="contact-new">{{ contact_form() }}</div>
+
+{% if contacts or q %}
+<form method="get" class="list-tools"><label class="visually-hidden" for="q">Search contacts</label>
+  <input class="form-control" id="q" name="q" value="{{ q }}" placeholder="Search by name" style="max-width: 18rem"><button class="btn btn-outline-secondary" type="submit">Search</button></form>
+{% endif %}
 
 {% if contacts %}
-<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
-  <thead><tr><th>Name</th><th>Company</th><th>Reach</th><th class="text-center">Interviews</th><th class="text-center">Referrals</th><th></th></tr></thead>
-  <tbody>
+<ul class="todo-list app-list">
   {% for c in contacts %}
-    <tr>
-      <td><div class="d-flex gap-3 align-items-center"><span class="jt-avatar" style="width:34px;height:34px">{{ c.full_name.split()|map('first')|join|upper|truncate(2, true, '') }}</span><div><div class="fw-semibold">{{ c.full_name }}</div><div class="small text-body-secondary">{{ c.job_title or '' }}</div></div></div></td>
-      <td>{{ c.company_name or '' }}</td>
-      <td class="small">{% if c.email %}<a href="mailto:{{ c.email }}">{{ c.email }}</a><br>{% endif %}{{ c.phone or '' }}
-        {% if c.linkedin_url %}<a href="{{ c.linkedin_url }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-linkedin"></i></a>{% endif %}</td>
-      <td class="text-center tnum">{{ c.interviews_involved }}</td><td class="text-center tnum">{{ c.referrals_given }}</td>
-      <td class="text-end text-nowrap">
-        <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#contact-{{ c.contact_id }}">Edit</button>
-        {{ m.post_button(url_for('contacts.delete', contact_id=c.contact_id), '', 'btn btn-sm btn-outline-danger', 'trash', confirm='Delete ' ~ c.full_name ~ '?') }}</td>
-    </tr>
-    <tr class="collapse" id="contact-{{ c.contact_id }}"><td colspan="6" class="bg-body-tertiary">{{ contact_form(c) }}</td></tr>
+  <li class="todo-row block-row">
+    <span class="company-logo" aria-hidden="true">{{ c.full_name.split()|map('first')|join|upper|truncate(2, true, '') }}</span>
+    <div class="todo-main">
+      <span class="todo-title">{{ c.full_name }}</span>
+      <span class="todo-sub">{{ [c.job_title, c.company_name]|select|join(' at ') }}</span>
+      <span class="todo-sub">{% if c.email %}<a href="mailto:{{ c.email }}">{{ c.email }}</a>{% endif %}{% if c.email and c.phone %} · {% endif %}{{ c.phone or '' }}{% if c.linkedin_url %} · <a href="{{ c.linkedin_url }}" target="_blank" rel="noopener noreferrer">LinkedIn</a>{% endif %}</span>
+      {% if c.interviews_involved or c.referrals_given %}<span class="todo-sub tags">{{ c.interviews_involved }} interview{{ 's' if c.interviews_involved != 1 }} · {{ c.referrals_given }} referral{{ 's' if c.referrals_given != 1 }}</span>{% endif %}
+      <div class="collapse" id="contact-{{ c.contact_id }}">{{ contact_form(c) }}</div>
+    </div>
+    <div class="jobrow-side row-btns">
+      <button class="btn btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#contact-{{ c.contact_id }}">Edit</button>
+      {{ m.post_button(url_for('contacts.delete', contact_id=c.contact_id), '', 'btn btn-outline-secondary icon-only', 'trash', confirm='Delete ' ~ c.full_name ~ ' from your contacts?', aria='Delete ' ~ c.full_name) }}
+    </div>
+  </li>
   {% endfor %}
-  </tbody></table></div></div>
-{% else %}{{ m.empty('people', 'No contacts yet. Add recruiters, referrers and interviewers here.') }}{% endif %}
+</ul>
+{% else %}{{ m.empty('people', 'No contacts yet. Add the recruiters, referrers and interviewers you meet, then pick them when you log an interview.') }}{% endif %}
 {% endblock %}

@@ -1,57 +1,61 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m with context %}
-{% block title %}My insights{% endblock %}
+{% block title %}My progress{% endblock %}
+{% block container %}container-xl jt-mid{% endblock %}
 {% block content %}
-{% call m.page_header('Analytics', 'My insights', 'What is working in your search. Every number comes from one fact view, so all the rates agree with each other.') %}
+{% call m.page_header('', 'My progress', 'What is working in your search. Every number comes from the same list of applications, so they always agree.') %}
   <a class="btn btn-outline-secondary" href="{{ url_for('insights.export_csv') }}"><i class="bi bi-download"></i> Download my data (CSV)</a>
 {% endcall %}
 
-<div class="row g-3 mb-3">
-  {% for value, label in [(rates.applications or 0, 'Applications'), (rates.response_rate_pct|pct, 'Got a response'), (rates.interview_rate_pct|pct, 'Reached interview'), (rates.offer_rate_pct|pct, 'Got an offer'), (rates.offer_acceptance_pct|pct, 'Offers accepted'), ((speed.avg_days_to_response ~ ' d') if speed.avg_days_to_response is not none else '–', 'Avg days to reply')] %}
-  <div class="col-6 col-md-4 col-xl-2"><div class="card stat-card h-100"><div class="card-body">
-    <div class="stat-label">{{ label }}</div><div class="stat-value" data-count>{{ value }}</div></div></div></div>
-  {% endfor %}
-</div>
+{% if not rates.applications %}
+  {{ m.empty('graph-up', 'Your numbers will appear here once you have added a few applications.', url_for('jobs.search'), 'Find a job') }}
+{% else %}
+<nav class="jt-subnav seg" role="tablist" aria-label="Progress sections">
+  <button type="button" role="tab" class="active" data-bs-toggle="tab" data-bs-target="#tab-overview" aria-selected="true">Overview</button>
+  <button type="button" role="tab" data-bs-toggle="tab" data-bs-target="#tab-works" aria-selected="false">What works</button>
+  <button type="button" role="tab" data-bs-toggle="tab" data-bs-target="#tab-roles" aria-selected="false">Roles & skills</button>
+</nav>
 
-{# Interim home of the four charts that used to crowd the dashboard. The My progress page redesign will re-lay them out. #}
-<div class="row g-3 mb-3">
-  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Application funnel</div>
-    <div class="card-body" style="height: 280px"><canvas id="chart-funnel" aria-label="Funnel chart"></canvas></div></div></div>
-  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Applications per week</div>
-    <div class="card-body" style="height: 280px"><canvas id="chart-weekly" aria-label="Applications per week"></canvas></div></div></div>
-  <div class="col-lg-7"><div class="card h-100"><div class="card-header">Success by source</div>
-    <div class="card-body" style="height: 280px"><canvas id="chart-source" aria-label="Success by source"></canvas></div></div></div>
-  <div class="col-lg-5"><div class="card h-100"><div class="card-header">Pipeline</div>
-    <div class="card-body" style="height: 280px"><canvas id="chart-pipeline" aria-label="Pipeline by status"></canvas></div></div></div>
-</div>
-<script id="dashboard-data" type="application/json">{{ dict(funnel=stats.funnel, weekly=stats.weekly, pipeline=stats.pipeline, by_channel=by_channel_overview)|tojson }}</script>
+<div class="tab-content">
+  <div class="tab-pane fade show active" id="tab-overview" role="tabpanel">
+    <dl class="numbers">
+      {% for value, label in [(rates.applications or 0, 'applications'), (rates.response_rate_pct|pct, 'heard back'), (rates.interview_rate_pct|pct, 'reached an interview'), (rates.offer_rate_pct|pct, 'got an offer'), (rates.offer_acceptance_pct|pct, 'offers accepted'), ((speed.avg_days_to_response ~ ' days') if speed.avg_days_to_response is not none else '–', 'average wait for a reply')] %}
+      <div><dd data-count>{{ value }}</dd><dt>{{ label }}</dt></div>
+      {% endfor %}
+    </dl>
+    <section class="block"><header><h2>How far your applications got</h2></header>
+      <div class="chart-box"><canvas id="chart-funnel" aria-label="Funnel chart: how many applications reached each stage"></canvas></div></section>
+    <section class="block"><header><h2>Applications per week</h2></header>
+      <div class="chart-box"><canvas id="chart-weekly" aria-label="Applications per week"></canvas></div></section>
+    <section class="block"><header><h2>Where they stand now</h2></header>
+      <div class="chart-box"><canvas id="chart-pipeline" aria-label="Applications by current status"></canvas></div></section>
+  </div>
 
-<div class="row g-3 mb-3">
-  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Which resume works best?</div>
-    <div class="card-body" style="height: 280px"><canvas id="c-resume"></canvas></div></div></div>
-  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Which channel works best?</div>
-    <div class="card-body" style="height: 260px"><canvas id="c-channel"></canvas></div></div></div>
-  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Which job platform works best?</div>
-    <div class="card-body" style="height: 260px"><canvas id="c-platform"></canvas></div></div></div>
-  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Funnel</div>
-    <div class="card-body" style="height: 260px"><canvas id="c-funnel"></canvas></div></div></div>
-</div>
+  <div class="tab-pane fade" id="tab-works" role="tabpanel">
+    <p class="todo-sub">Each bar shows the share of applications that got a reply, an interview or an offer. The number in brackets is how many applications that group has.</p>
+    <section class="block"><header><h2>By source</h2></header><div class="chart-box"><canvas id="chart-source" aria-label="Success by source"></canvas></div></section>
+    <section class="block"><header><h2>By resume</h2></header><div class="chart-box"><canvas id="c-resume" aria-label="Success by resume"></canvas></div></section>
+    <section class="block"><header><h2>By how you applied</h2></header><div class="chart-box"><canvas id="c-channel" aria-label="Success by way of applying"></canvas></div></section>
+    <section class="block"><header><h2>By job site</h2></header><div class="chart-box"><canvas id="c-platform" aria-label="Success by job site"></canvas></div></section>
+  </div>
 
-<div class="row g-3">
-  <div class="col-lg-7"><div class="card h-100"><div class="card-header">Roles I apply for</div>
-    <div class="table-responsive"><table class="table table-sm mb-0">
-      <thead><tr><th>Role</th><th class="text-end">Applications</th><th class="text-end">Companies</th><th class="text-end">Responses</th><th class="text-end">Interviews</th><th class="text-end">Offers</th></tr></thead>
-      <tbody>{% for r in roles %}<tr><td>{{ r.example_title }}</td><td class="text-end">{{ r.applications }}</td><td class="text-end">{{ r.companies }}</td><td class="text-end">{{ r.responses }}</td><td class="text-end">{{ r.interviews }}</td><td class="text-end">{{ r.offers }}</td></tr>
-      {% else %}<tr><td colspan="6" class="text-body-secondary">No data yet.</td></tr>{% endfor %}</tbody></table></div></div></div>
-  <div class="col-lg-5"><div class="card h-100"><div class="card-header">Skills my target jobs ask for that I lack</div>
-    <ul class="list-group list-group-flush">
-      {% for s in skill_gaps %}<li class="list-group-item d-flex justify-content-between"><span>{{ s.skill_name }} <span class="small text-body-secondary">{{ s.skill_category or '' }}</span></span>
-        <span class="small">required in {{ s.times_required }} of my applications</span></li>
-      {% else %}<li class="list-group-item text-body-secondary">No gaps found. Nice.</li>{% endfor %}
-    </ul>
-    <div class="card-body"><a class="small" href="{{ url_for('profile.index', tab='skills') }}">Update my skills</a></div></div></div>
+  <div class="tab-pane fade" id="tab-roles" role="tabpanel">
+    <section class="block"><header><h2>Roles you apply for</h2></header>
+      <ul class="todo-list">
+        {% for r in roles %}<li class="todo-row"><div class="todo-main"><span class="todo-title">{{ r.example_title }}</span>
+          <span class="todo-sub">{{ r.applications }} application{{ 's' if r.applications != 1 }} at {{ r.companies }} compan{{ 'ies' if r.companies != 1 else 'y' }} · {{ r.responses }} repl{{ 'ies' if r.responses != 1 else 'y' }} · {{ r.interviews }} interview{{ 's' if r.interviews != 1 }} · {{ r.offers }} offer{{ 's' if r.offers != 1 }}</span></div></li>
+        {% else %}<li class="todo-row"><span class="todo-sub">No data yet.</span></li>{% endfor %}
+      </ul></section>
+    <section class="block"><header><h2>Skills your target jobs ask for that you lack</h2><a href="{{ url_for('profile.index', tab='skills') }}">Update my skills</a></header>
+      <ul class="todo-list">
+        {% for s in skill_gaps %}<li class="todo-row"><div class="todo-main"><span class="todo-title">{{ s.skill_name }}</span><span class="todo-sub">{{ s.skill_category or '' }}{% if s.skill_category %} · {% endif %}required in {{ s.times_required }} of your applications</span></div></li>
+        {% else %}<li class="todo-row"><span class="todo-sub">No gaps found. Nice.</span></li>{% endfor %}
+      </ul></section>
+  </div>
 </div>
 <script id="insights-data" type="application/json">{{ dict(by_resume=by_resume, by_channel=by_channel, by_platform=by_platform, funnel=funnel)|tojson }}</script>
+<script id="dashboard-data" type="application/json">{{ dict(funnel=stats.funnel, weekly=stats.weekly, pipeline=stats.pipeline, by_channel=by_channel_overview)|tojson }}</script>
+{% endif %}
 {% endblock %}
 {% block scripts %}
 <script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>

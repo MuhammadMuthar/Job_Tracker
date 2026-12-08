@@ -1,125 +1,138 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m with context %}
-{% block title %}Profile{% endblock %}
+{% block title %}{{ {'profile': 'Profile', 'preferences': 'Profile', 'skills': 'Skills & resumes', 'resumes': 'Skills & resumes', 'security': 'Settings'}[tab] }}{% endblock %}
+{% block container %}container-xl jt-mid{% endblock %}
 {% block content %}
-{{ m.page_header('Account', 'Profile and settings', 'Your details, what you are looking for, your skills and resumes.') }}
-<ul class="nav nav-tabs mb-3" role="tablist">
-  {% for key, label, icon in [('profile', 'Profile', 'person'), ('preferences', 'Job preferences', 'sliders'), ('skills', 'Skills', 'tools'), ('resumes', 'Resumes', 'file-earmark-person'), ('security', 'Security', 'shield-lock')] %}
-  <li class="nav-item" role="presentation"><button class="nav-link {{ 'active' if tab == key }}" data-bs-toggle="tab" data-bs-target="#tab-{{ key }}" type="button" role="tab"><i class="bi bi-{{ icon }} me-1"></i>{{ label }}</button></li>
-  {% endfor %}
-</ul>
-<div class="tab-content">
+{% set group = {'profile': 'profile', 'preferences': 'profile', 'skills': 'skills', 'resumes': 'skills', 'security': 'security'}[tab] %}
+{% set titles = {'profile': 'My profile', 'skills': 'Skills & resumes', 'security': 'Settings'} %}
+{% set ledes = {'profile': 'Your details and what kind of job you are looking for.', 'skills': 'Your skills decide how well each job matches you. Pick the resume you send with each application.', 'security': 'Your password and your account.'} %}
+{% call m.page_header('', titles[group], ledes[group]) %}{% endcall %}
 
-  {# ---- profile (sp_get_profile set 1 / sp_update_profile) ---- #}
+{% if group != 'security' %}
+<nav class="jt-subnav seg" role="tablist" aria-label="Section">
+  {% for key, label in ([('profile', 'About me'), ('preferences', 'Job preferences')] if group == 'profile' else [('skills', 'Skills (' ~ skills|length ~ ')'), ('resumes', 'Resumes (' ~ resumes|length ~ ')')]) %}
+  <button type="button" role="tab" class="{{ 'active' if tab == key }}" data-bs-toggle="tab" data-bs-target="#tab-{{ key }}" aria-selected="{{ 'true' if tab == key else 'false' }}">{{ label }}</button>
+  {% endfor %}
+</nav>
+{% endif %}
+
+<div class="tab-content">
+{% if group == 'profile' %}
   <div class="tab-pane fade {{ 'show active' if tab == 'profile' }}" id="tab-profile" role="tabpanel">
-    <form class="card p-4" method="post" action="{{ url_for('profile.update') }}"><div class="row g-3">{{ m.csrf() }}
+    <form class="panel row g-3" method="post" action="{{ url_for('profile.update') }}">{{ m.csrf() }}
       {{ m.field('full_name', 'Full name', me.full_name, required=true, col='col-md-6') }}
-      <div class="col-md-6"><label class="form-label">E-mail</label><input class="form-control" value="{{ me.email }}" disabled><div class="form-text">Your login. It cannot be changed here.</div></div>
-      {{ m.field('phone', 'Phone', me.phone, col='col-md-4', help='International form, e.g. +923001234567') }}
-      {{ m.field('university', 'University', me.university, col='col-md-4') }}
-      {{ m.field('degree', 'Degree', me.degree, col='col-md-4') }}
-      {{ m.field('graduation_year', 'Graduation year', me.graduation_year, type='number', col='col-md-3') }}
-      <div class="col-md-5"><label class="form-label">City</label>
-        <input class="form-control" name="location_text" value="{{ (me.city ~ ', ' ~ me.country_code) if me.city else '' }}" data-autocomplete="/api/locations" data-target="location_id" placeholder="Start typing">
+      <div class="col-md-6"><label class="form-label" for="f-email">E-mail</label><input class="form-control" id="f-email" value="{{ me.email }}" disabled><div class="form-text">This is your login, so it cannot be changed here.</div></div>
+      {{ m.field('university', 'University', me.university, col='col-md-6') }}
+      {{ m.field('degree', 'Degree', me.degree, col='col-md-6') }}
+      {{ m.field('graduation_year', 'Graduation year', me.graduation_year, type='number', col='col-md-4') }}
+      <div class="col-md-8"><label class="form-label" for="f-location_text">City</label>
+        <input class="form-control" id="f-location_text" name="location_text" value="{{ (me.city ~ ', ' ~ me.country_code) if me.city else '' }}" data-autocomplete="/api/locations" data-target="location_id" placeholder="Start typing, then pick your city">
         <input type="hidden" name="location_id" value="{{ me.location_id or '' }}"></div>
-      <div class="col-md-4"><label class="form-label" for="f-timezone">Time zone</label>
-        <input class="form-control" id="f-timezone" name="timezone" value="{{ m.val('timezone', me.timezone) }}" list="tz-list">
-        <datalist id="tz-list">{% for tz in ['Asia/Karachi', 'UTC', 'Asia/Dubai', 'Asia/Riyadh', 'Europe/London', 'Europe/Berlin', 'America/New_York', 'America/Los_Angeles', 'Asia/Kolkata', 'Asia/Singapore', 'Australia/Sydney'] %}<option value="{{ tz }}">{% endfor %}</datalist></div>
-      <div class="col-12 text-end"><button class="btn btn-primary" type="submit">Save profile</button></div>
-    </div></form>
+      <div class="col-12"><details class="more" {{ 'open' if old.get('timezone') or old.get('phone') }}><summary>More details (phone, time zone)</summary><div class="row g-3 mt-1">
+        {{ m.field('phone', 'Phone', me.phone, col='col-md-6', help='With country code, for example +923001234567') }}
+        <div class="col-md-6"><label class="form-label" for="f-timezone">Time zone</label>
+          <input class="form-control" id="f-timezone" name="timezone" value="{{ m.val('timezone', me.timezone) }}" list="tz-list">
+          <datalist id="tz-list">{% for tz in ['Asia/Karachi', 'UTC', 'Asia/Dubai', 'Asia/Riyadh', 'Europe/London', 'Europe/Berlin', 'America/New_York', 'America/Los_Angeles', 'Asia/Kolkata', 'Asia/Singapore', 'Australia/Sydney'] %}<option value="{{ tz }}">{% endfor %}</datalist>
+          <div class="form-text">Interview and reminder times are shown in this zone.</div></div>
+      </div></details></div>
+      <div class="col-12 text-end"><button class="btn btn-primary jt-cta" type="submit">Save profile</button></div>
+    </form>
   </div>
 
-  {# ---- preferences (set 2 / sp_set_preferences) ---- #}
   <div class="tab-pane fade {{ 'show active' if tab == 'preferences' }}" id="tab-preferences" role="tabpanel">
-    <form class="card p-4" method="post" action="{{ url_for('profile.preferences') }}"><div class="row g-3">{{ m.csrf() }}
-      <p class="text-body-secondary mb-0">“Jobs for you” uses these, together with your skills.</p>
-      {{ m.field('desired_salary_min', 'Minimum salary', prefs.desired_salary_min, col='col-md-4', attrs='inputmode="decimal"') }}
-      {{ m.select('currency_code', 'Currency', lookups().currencies, prefs.currency_code, col='col-md-4') }}
-      {{ m.select('pay_period_id', 'Per', lookups().pay_periods, prefs.pay_period_id, col='col-md-4') }}
-      <div class="col-md-6"><label class="form-label">Preferred city</label>
-        <input class="form-control" name="preferred_location_text" value="{{ (prefs.preferred_city ~ ', ' ~ prefs.preferred_country) if prefs.preferred_city else '' }}" data-autocomplete="/api/locations" data-target="preferred_location_id" placeholder="Start typing">
-        <input type="hidden" name="preferred_location_id" value="{{ prefs.preferred_location_id or '' }}"></div>
-      {{ m.select('work_mode_id', 'Work mode', lookups().work_modes, prefs.work_mode_id, blank='Any', col='col-md-6') }}
-      {{ m.select('employment_type_id', 'Employment type', lookups().employment_types, prefs.employment_type_id, blank='Any', col='col-md-6') }}
+    <form class="panel row g-3" method="post" action="{{ url_for('profile.preferences') }}">{{ m.csrf() }}
+      <p class="todo-sub mb-0">“Jobs for you” uses these together with your skills. Leave anything blank to mean “any”.</p>
+      {{ m.select('work_mode_id', 'Where do you want to work?', lookups().work_modes, prefs.work_mode_id, blank='Any', col='col-md-6') }}
       {{ m.select('experience_level_id', 'Level', lookups().experience_levels, prefs.experience_level_id, blank='Any', col='col-md-6') }}
+      {{ m.select('employment_type_id', 'Job type', lookups().employment_types, prefs.employment_type_id, blank='Any', col='col-md-6') }}
+      <div class="col-md-6"><label class="form-label" for="f-preferred_location_text">Preferred city</label>
+        <input class="form-control" id="f-preferred_location_text" name="preferred_location_text" value="{{ (prefs.preferred_city ~ ', ' ~ prefs.preferred_country) if prefs.preferred_city else '' }}" data-autocomplete="/api/locations" data-target="preferred_location_id" placeholder="Start typing">
+        <input type="hidden" name="preferred_location_id" value="{{ prefs.preferred_location_id or '' }}"></div>
+      {{ m.field('desired_salary_min', 'Lowest pay you would accept', prefs.desired_salary_min, col='col-md-4', attrs='inputmode="decimal"') }}
+      {{ m.select('currency_code', 'Currency', lookups().currencies, prefs.currency_code, col='col-md-4') }}
+      {{ m.select('pay_period_id', 'Paid per', lookups().pay_periods, prefs.pay_period_id, col='col-md-4') }}
       <div class="col-12 form-check ms-2"><input class="form-check-input" type="checkbox" id="f-reloc" name="willing_to_relocate" value="1" {{ 'checked' if prefs.willing_to_relocate }}><label class="form-check-label" for="f-reloc">I am willing to relocate</label></div>
       <div class="col-12 text-end"><button class="btn btn-primary" type="submit">Save preferences</button></div>
-    </div></form>
+    </form>
   </div>
+{% endif %}
 
-  {# ---- skills (set 3 / sp_set_user_skill, sp_remove_user_skill) ---- #}
+{% if group == 'skills' %}
   <div class="tab-pane fade {{ 'show active' if tab == 'skills' }}" id="tab-skills" role="tabpanel">
-    <div class="row g-3">
-      <div class="col-lg-5"><div class="card"><div class="card-header">Add or update a skill</div><div class="card-body">
-        <form method="post" action="{{ url_for('profile.add_skill') }}" class="row g-2">{{ m.csrf() }}
-          <div class="col-12"><label class="form-label">Skill</label>
-            <input class="form-control" name="skill_text" data-autocomplete="/api/skills" data-target="skill_id" placeholder="e.g. Python" required><input type="hidden" name="skill_id"></div>
-          {{ m.select('proficiency', 'Level', [{'id': 1, 'label': '1 · beginner'}, {'id': 2, 'label': '2'}, {'id': 3, 'label': '3 · comfortable'}, {'id': 4, 'label': '4'}, {'id': 5, 'label': '5 · expert'}], 3, blank=none, col='col-7') }}
-          {{ m.field('years_experience', 'Years', type='number', col='col-5', attrs='step="0.5" min="0"') }}
-          <div class="col-12 d-grid"><button class="btn btn-primary" type="submit">Save skill</button></div>
-        </form></div></div></div>
-      <div class="col-lg-7"><div class="card"><div class="card-header">My skills <span class="text-body-secondary">{{ skills|length }}</span></div>
-        <ul class="list-group list-group-flush">
-          {% for s in skills %}
-          <li class="list-group-item d-flex justify-content-between align-items-center">
-            <div><span class="fw-semibold">{{ s.skill_name }}</span> <span class="small text-body-secondary">{{ s.skill_category or '' }}</span>
-              <div class="small d-flex align-items-center gap-2 mt-1"><span class="skill-level">{{ m.priority(s.proficiency) }}</span><span class="text-body-secondary">level {{ s.proficiency }}/5</span>{% if s.years_experience %} · {{ s.years_experience }} yrs{% endif %}</div></div>
-            {{ m.post_button(url_for('profile.remove_skill', skill_id=s.skill_id), '', 'btn btn-sm btn-outline-danger', 'x-lg') }}
-          </li>
-          {% else %}<li class="list-group-item text-body-secondary">No skills yet. Add a few: job matching depends on them.</li>{% endfor %}
-        </ul></div></div>
-    </div>
+    <section class="block">
+      <header><h2>My skills</h2><button class="btn btn-sm btn-primary jt-cta" type="button" data-bs-toggle="collapse" data-bs-target="#new-skill"><i class="bi bi-plus-lg"></i> Add skill</button></header>
+      <div class="collapse" id="new-skill"><form method="post" action="{{ url_for('profile.add_skill') }}" class="panel row g-3">{{ m.csrf() }}
+        <div class="col-12"><label class="form-label" for="f-skill_text">Skill</label>
+          <input class="form-control" id="f-skill_text" name="skill_text" data-autocomplete="/api/skills" data-target="skill_id" placeholder="Start typing, for example Python, then pick it from the list" required><input type="hidden" name="skill_id"></div>
+        {{ m.select('proficiency', 'How good are you?', [{'id': 1, 'label': '1 · just starting'}, {'id': 2, 'label': '2'}, {'id': 3, 'label': '3 · comfortable'}, {'id': 4, 'label': '4'}, {'id': 5, 'label': '5 · expert'}], 3, blank=none, col='col-7') }}
+        {{ m.field('years_experience', 'Years using it', type='number', col='col-5', attrs='step="0.5" min="0"') }}
+        <div class="col-12 text-end"><button class="btn btn-primary" type="submit">Save skill</button></div>
+      </form></div>
+      {% if skills %}
+      <ul class="todo-list">
+        {% for s in skills %}
+        <li class="todo-row">
+          <div class="todo-main"><span class="todo-title">{{ s.skill_name }}</span>
+            <span class="todo-sub">{{ s.skill_category or '' }}{% if s.skill_category %} · {% endif %}level {{ s.proficiency }} of 5{% if s.years_experience %} · {{ s.years_experience }} years{% endif %}</span></div>
+          <span class="skill-level">{{ m.priority(s.proficiency) }}</span>
+          {{ m.post_button(url_for('profile.remove_skill', skill_id=s.skill_id), '', 'btn btn-outline-secondary icon-only', 'x-lg', confirm='Remove ' ~ s.skill_name ~ ' from your skills?', confirm_ok='Yes, remove', aria='Remove ' ~ s.skill_name) }}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}{{ m.empty('tools', 'No skills yet. Add a few and jobs will show how well they match you.') }}{% endif %}
+    </section>
   </div>
 
-  {# ---- resumes (set 4 / sp_add_resume, sp_set_default_resume, sp_delete_resume) ---- #}
   <div class="tab-pane fade {{ 'show active' if tab == 'resumes' }}" id="tab-resumes" role="tabpanel">
-    <div class="row g-3">
-      <div class="col-lg-5"><div class="card"><div class="card-header">Upload a resume (PDF, max 2 MB)</div><div class="card-body">
-        <form method="post" action="{{ url_for('profile.upload_resume') }}" enctype="multipart/form-data" class="row g-2">{{ m.csrf() }}
-          <div class="col-12"><input class="form-control" type="file" name="file" accept="application/pdf,.pdf" required aria-label="PDF file"></div>
-          {{ m.field('title', 'Title', required=true, col='col-7', attrs='placeholder="e.g. Data analyst CV"') }}
-          {{ m.field('version_label', 'Version', col='col-5', attrs='placeholder="v2"') }}
-          <div class="col-12 form-check ms-2"><input class="form-check-input" type="checkbox" id="f-default" name="make_default" value="1"><label class="form-check-label" for="f-default">Use as my default resume</label></div>
-          <div class="col-12 d-grid"><button class="btn btn-primary" type="submit"><i class="bi bi-upload"></i> Upload</button></div>
-        </form></div></div></div>
-      <div class="col-lg-7"><div class="card"><div class="card-header">My resumes</div>
-        <ul class="list-group list-group-flush">
-          {% for r in resumes %}
-          <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
-            <div><a class="fw-semibold" href="{{ url_for('profile.download_resume', resume_id=r.resume_id) }}"><i class="bi bi-file-earmark-pdf"></i> {{ r.title }}</a> {{ r.version_label or '' }}
-              {% if r.is_default %}<span class="badge text-bg-success">default</span>{% endif %}
-              <div class="small text-body-secondary">Uploaded {{ r.uploaded_at|localtime('%d %b %Y') }} · used in {{ r.applications_using }} application{{ 's' if r.applications_using != 1 }}</div></div>
-            <div class="d-flex gap-1">
-              {% if not r.is_default %}{{ m.post_button(url_for('profile.default_resume', resume_id=r.resume_id), 'Make default') }}{% endif %}
-              {{ m.post_button(url_for('profile.delete_resume', resume_id=r.resume_id), '', 'btn btn-sm btn-outline-danger', 'trash', confirm='Delete this resume?') }}
-            </div>
-          </li>
-          {% else %}<li class="list-group-item text-body-secondary">No resumes yet.</li>{% endfor %}
-        </ul></div></div>
-    </div>
+    <section class="block">
+      <header><h2>My resumes</h2><button class="btn btn-sm btn-primary jt-cta" type="button" data-bs-toggle="collapse" data-bs-target="#new-resume"><i class="bi bi-upload"></i> Upload resume</button></header>
+      <div class="collapse" id="new-resume"><form method="post" action="{{ url_for('profile.upload_resume') }}" enctype="multipart/form-data" class="panel row g-3">{{ m.csrf() }}
+        <div class="col-12"><label class="form-label" for="f-file">PDF file (up to 2 MB)</label><input class="form-control" id="f-file" type="file" name="file" accept="application/pdf,.pdf" required></div>
+        {{ m.field('title', 'Name for this resume', required=true, col='col-7', attrs='placeholder="e.g. Data analyst CV"') }}
+        {{ m.field('version_label', 'Version', col='col-5', attrs='placeholder="v2"') }}
+        <div class="col-12 form-check ms-2"><input class="form-check-input" type="checkbox" id="f-default" name="make_default" value="1"><label class="form-check-label" for="f-default">Use it as my default resume</label></div>
+        <div class="col-12 text-end"><button class="btn btn-primary" type="submit">Upload</button></div>
+      </form></div>
+      {% if resumes %}
+      <ul class="todo-list">
+        {% for r in resumes %}
+        <li class="todo-row">
+          <div class="todo-main"><a class="todo-title" href="{{ url_for('profile.download_resume', resume_id=r.resume_id) }}"><i class="bi bi-file-earmark-pdf"></i> {{ r.title }} {{ r.version_label or '' }}</a>
+            <span class="todo-sub">{% if r.is_default %}<span class="tag tag-ink">Default</span> {% endif %}Uploaded {{ r.uploaded_at|localtime('%d %b %Y') }} · used in {{ r.applications_using }} application{{ 's' if r.applications_using != 1 }}</span></div>
+          {% if not r.is_default %}{{ m.post_button(url_for('profile.default_resume', resume_id=r.resume_id), 'Make default', 'btn btn-outline-secondary') }}{% endif %}
+          {{ m.post_button(url_for('profile.delete_resume', resume_id=r.resume_id), '', 'btn btn-outline-secondary icon-only', 'trash', confirm='Delete the resume “' ~ r.title ~ '”? Applications that used it keep a record of it.', aria='Delete resume ' ~ r.title) }}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}{{ m.empty('file-earmark-person', 'No resumes yet. Upload a PDF to attach it to your applications.') }}{% endif %}
+    </section>
   </div>
+{% endif %}
 
-  {# ---- security ---- #}
-  <div class="tab-pane fade {{ 'show active' if tab == 'security' }}" id="tab-security" role="tabpanel">
-    <div class="row g-3">
-      <div class="col-lg-6"><div class="card"><div class="card-header">Change password</div><div class="card-body">
-        <form method="post" action="{{ url_for('profile.change_password') }}" class="row g-2">{{ m.csrf() }}
-          {{ m.field('current', 'Current password', type='password', required=true, attrs='autocomplete="current-password"') }}
-          {{ m.field('new', 'New password', type='password', required=true, col='col-md-6', attrs='autocomplete="new-password" minlength="10"') }}
-          {{ m.field('confirm', 'Repeat new password', type='password', required=true, col='col-md-6', attrs='autocomplete="new-password" minlength="10"') }}
-          <div class="col-12 text-end"><button class="btn btn-primary" type="submit">Change password</button></div>
-        </form>
-        <p class="small text-body-secondary mt-3 mb-0">Last login: {{ me.last_login_at|localtime }} · member since {{ me.created_at|localtime('%d %b %Y') }}</p>
-      </div></div></div>
-      <div class="col-lg-6"><div class="card border border-danger-subtle"><div class="card-header text-danger">Close my account</div><div class="card-body">
-        <p class="small">Your account is closed at once. All your data (applications, contacts, resumes) is erased for good after 30 days.</p>
-        <form method="post" action="{{ url_for('profile.deactivate') }}" class="row g-2" data-confirm="Close your account? This cannot be undone after 30 days." data-confirm-ok="Yes, close my account">{{ m.csrf() }}
-          {{ m.field('password', 'Password', type='password', required=true, col='col-md-6', attrs='autocomplete="current-password"') }}
-          {{ m.field('confirm_text', 'Type DELETE', required=true, col='col-md-6', attrs='autocomplete="off"') }}
+{% if group == 'security' %}
+  <div class="tab-pane fade show active" id="tab-security" role="tabpanel">
+    <section class="block">
+      <header><h2>Change password</h2></header>
+      <form method="post" action="{{ url_for('profile.change_password') }}" class="panel row g-3">{{ m.csrf() }}
+        {{ m.field('current', 'Current password', type='password', required=true, attrs='autocomplete="current-password"') }}
+        {{ m.field('new', 'New password (at least 10 characters)', type='password', required=true, col='col-md-6', attrs='autocomplete="new-password" minlength="10"') }}
+        {{ m.field('confirm', 'Repeat the new password', type='password', required=true, col='col-md-6', attrs='autocomplete="new-password" minlength="10"') }}
+        <div class="col-12 text-end"><button class="btn btn-primary" type="submit">Change password</button></div>
+      </form>
+      <p class="todo-sub">Last log-in {{ me.last_login_at|localtime }} · member since {{ me.created_at|localtime('%d %b %Y') }}</p>
+    </section>
+    <section class="block danger-zone">
+      <header><h2>Close my account</h2></header>
+      <details class="mt-3"><summary class="btn btn-outline-secondary">I want to close my account</summary>
+        <p class="mt-3">Your account is closed at once. Everything you saved (applications, contacts, resumes) is erased for good after 30 days.</p>
+        <form method="post" action="{{ url_for('profile.deactivate') }}" class="panel row g-3" data-confirm="Close your account? Your data is erased for good after 30 days." data-confirm-ok="Yes, close my account">{{ m.csrf() }}
+          {{ m.field('password', 'Your password', type='password', required=true, col='col-md-6', attrs='autocomplete="current-password"') }}
+          {{ m.field('confirm_text', 'Type DELETE to confirm', required=true, col='col-md-6', attrs='autocomplete="off"') }}
           <div class="col-12 text-end"><button class="btn btn-danger" type="submit">Close my account</button></div>
         </form>
-      </div></div></div>
-    </div>
+      </details>
+    </section>
   </div>
+{% endif %}
 </div>
 {% endblock %}

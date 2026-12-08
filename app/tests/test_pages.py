@@ -18,7 +18,7 @@ def my_ids(client):
 
 PAGES = [
     ("/", ["Add application", "needs you today"]),
-    ("/insights", ["Application funnel", "Applications per week", "Success by source", "chart-funnel"]),
+    ("/insights", ["How far your applications got", "Applications per week", "By source", "chart-funnel"]),
     ("/jobs", ["Search jobs"]),
     ("/jobs?q=data+analyst", ["Search jobs"]),
     ("/jobs/recommended", ["Jobs for you"]),
@@ -31,9 +31,11 @@ PAGES = [
     ("/reminders", ["Reminders"]),
     ("/reminders?state=done", ["Reminders"]),
     ("/contacts", ["Contacts"]),
-    ("/profile", ["Profile and settings", "tab-skills", "tab-resumes"]),
-    ("/insights", ["My insights", "c-resume"]),
-    ("/market", ["Top skills in demand", "Salary benchmarks"]),
+    ("/profile", ["My profile", "tab-profile", "tab-preferences"]),
+    ("/profile?tab=skills", ["Add skill", "tab-skills", "tab-resumes"]),
+    ("/profile?tab=security", ["Settings", "Change password"]),
+    ("/insights", ["My progress", "c-resume"]),
+    ("/market", ["Skills most in demand", "What jobs pay"]),
 ]
 
 

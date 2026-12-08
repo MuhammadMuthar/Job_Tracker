@@ -331,3 +331,15 @@ ul.legend { list-style: none; display: flex; flex-wrap: wrap; gap: var(--jt-s4);
 .fc .fc-daygrid-event { white-space: normal; align-items: flex-start; }
 .fc .fc-daygrid-event .fc-event-title { white-space: normal; overflow: visible; }
 .fc .fc-daygrid-event .fc-event-time { flex: none; }
+
+/* Me section */
+.skill-level .priority-bars i.on { background: var(--jt-accent); }
+.danger-zone > header { border-bottom-color: var(--jt-danger); } .danger-zone h2 { color: var(--jt-danger); }
+dl.numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--jt-s4) var(--jt-s5); margin: 0 0 var(--jt-s6); }
+dl.numbers div { border-top: 2px solid var(--jt-ink); padding-top: var(--jt-s2); }
+dl.numbers dd { margin: 0; font: 600 2rem/1.1 var(--jt-serif); font-variant-numeric: tabular-nums; }
+dl.numbers dt { color: var(--jt-ink-2); font-size: .875rem; font-weight: 500; }
+.chart-box { position: relative; height: 280px; margin-top: var(--jt-s4); }
+.chart-box.tall { height: 440px; }
+.compare td.num, .compare th.num { text-align: right; }
+.compare tbody tr:hover td { background: var(--jt-surface-2); }
