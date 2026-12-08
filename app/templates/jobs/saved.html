@@ -1,25 +1,27 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m with context %}
 {% block title %}Saved jobs{% endblock %}
+{% block container %}container-xl jt-mid{% endblock %}
 {% block content %}
-{{ m.page_header('Discover', 'Saved jobs', 'Postings you bookmarked to come back to.') }}
+{% call m.page_header('', 'Saved jobs', 'Jobs you bookmarked to come back to.') %}{% endcall %}
 {% if jobs %}
-<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
-  <thead><tr><th>Job</th><th>Note</th><th>Saved</th><th></th></tr></thead>
-  <tbody>
+<ul class="jobs">
   {% for j in jobs %}
-    <tr>
-      <td><div class="d-flex gap-3 align-items-center">{{ m.logo(j.company_name) }}<div><a class="fw-semibold" href="{{ url_for('jobs.detail', job_id=j.job_id) }}">{{ j.title }}</a>
-        <div class="small text-body-secondary">{{ j.company_name }}{% if j.city %} · {{ j.city }}{% endif %}</div>
-        {% if not j.is_open %}<span class="badge text-bg-secondary">Closed</span>{% endif %}
-        {% if j.has_applied %}<span class="badge text-bg-primary">Applied</span>{% endif %}</div></div></td>
-      <td class="small">{{ j.note or '' }}</td>
-      <td class="small text-nowrap">{{ j.saved_at|localtime('%d %b %Y') }}</td>
-      <td class="text-end text-nowrap">
-        {% if j.is_open and not j.has_applied %}<a class="btn btn-sm btn-primary" href="{{ url_for('jobs.apply', job_id=j.job_id) }}">Apply</a>{% endif %}
-        {{ m.post_button(url_for('jobs.unsave', job_id=j.job_id), 'Remove', icon='bookmark-x') }}</td>
-    </tr>
+  <li class="jobrow">
+    {{ m.logo(j.company_name) }}
+    <div class="jobrow-main">
+      <a class="todo-title" href="{{ url_for('jobs.detail', job_id=j.job_id) }}">{{ j.title }}</a>
+      <span class="todo-sub">{{ j.company_name }}{% if j.city %} · {{ j.city }}{% endif %} · saved {{ j.saved_at|localtime('%d %b') }}</span>
+      {% if j.note %}<span class="todo-sub">“{{ j.note }}”</span>{% endif %}
+      {% if not j.is_open %}<span class="tag">Closed</span>{% endif %}
+    </div>
+    <div class="jobrow-side row-btns">
+      {% if j.has_applied %}<span class="tag tag-ink">Applied</span>
+      {% elif j.is_open %}<a class="btn btn-outline-secondary" href="{{ url_for('jobs.apply', job_id=j.job_id) }}">Apply</a>{% endif %}
+      {{ m.post_button(url_for('jobs.unsave', job_id=j.job_id), 'Remove', 'btn btn-outline-secondary', 'bookmark-x', confirm='Remove “' ~ j.title ~ '” from your saved jobs?', confirm_ok='Yes, remove') }}
+    </div>
+  </li>
   {% endfor %}
-  </tbody></table></div></div>
-{% else %}{{ m.empty('bookmark', 'You have not saved any jobs yet.', url_for('jobs.search'), 'Search jobs') }}{% endif %}
+</ul>
+{% else %}{{ m.empty('bookmark', 'Nothing saved yet. Press Save on a job to keep it here.', url_for('jobs.search'), 'Find a job') }}{% endif %}
 {% endblock %}

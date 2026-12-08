@@ -1,37 +1,42 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m with context %}
-{% block title %}Search jobs{% endblock %}
+{% block title %}Find a job{% endblock %}
+{% block container %}container-xl jt-mid{% endblock %}
 {% block content %}
-{{ m.page_header('Discover', 'Search jobs', 'Every open posting in the database. Keywords use full-text search, and the title counts double.') }}
-<form class="card p-3 mb-4" method="get" action="{{ url_for('jobs.search') }}">
-  <div class="row g-2 align-items-end">
-    <div class="col-lg-4"><label class="form-label" for="q">Keywords</label>
-      <input class="form-control" id="q" name="q" value="{{ args.get('q', '') }}" placeholder="e.g. data analyst sql" title="Every word must match" autofocus>
-</div>
-    {% for key, label, opts in [('work_mode', 'Work mode', lookups().work_modes), ('level', 'Level', lookups().experience_levels), ('type', 'Type', lookups().employment_types)] %}
-    <div class="col-6 col-lg-2"><label class="form-label" for="{{ key }}">{{ label }}</label>
-      <select class="form-select" id="{{ key }}" name="{{ key }}"><option value="">Any</option>
-        {% for o in opts %}<option value="{{ o.id }}" {{ 'selected' if args.get(key) == o.id|string }}>{{ o.label }}</option>{% endfor %}</select></div>
-    {% endfor %}
-    <div class="col-6 col-lg-2"><label class="form-label" for="min_salary_usd">Min USD / year</label>
-      <input class="form-control" id="min_salary_usd" name="min_salary_usd" inputmode="numeric" value="{{ args.get('min_salary_usd', '') }}"></div>
-    <div class="col-lg-4"><label class="form-label" for="location_text">Location</label>
-      <input class="form-control" id="location_text" name="location_text" value="{{ args.get('location_text', '') }}" data-autocomplete="/api/locations" data-target="location" placeholder="Start typing a city">
-      <input type="hidden" name="location" value="{{ args.get('location', '') }}"></div>
-    <div class="col-lg-2 d-grid"><button class="btn btn-primary" type="submit"><i class="bi bi-search"></i> Search</button></div>
-    <div class="col-lg-2 d-grid"><a class="btn btn-outline-secondary" href="{{ url_for('jobs.search') }}">Clear</a></div>
+{% set more_open = args.get('work_mode') or args.get('level') or args.get('type') or args.get('min_salary_usd') or args.get('location') %}
+{% call m.page_header('', 'Find a job', 'Found one you like? Open it and press Apply to start tracking it.') %}{% endcall %}
+<form class="finder" method="get" action="{{ url_for('jobs.search') }}">
+  <div class="finder-main">
+    <label class="visually-hidden" for="q">Keywords</label>
+    <input class="form-control form-control-lg" id="q" name="q" value="{{ args.get('q', '') }}" placeholder="Job title or skill, for example data analyst sql" autofocus>
+    <button class="btn btn-primary btn-lg jt-cta" type="submit"><i class="bi bi-search"></i> Search</button>
   </div>
+  <details class="more finder-more" {{ 'open' if more_open }}><summary>More filters{% if more_open %} (in use){% endif %}</summary>
+    <div class="row g-3 mt-1">
+      {% for key, label, opts in [('work_mode', 'Where you work', lookups().work_modes), ('level', 'Level', lookups().experience_levels), ('type', 'Job type', lookups().employment_types)] %}
+      <div class="col-6 col-md-4"><label class="form-label" for="{{ key }}">{{ label }}</label>
+        <select class="form-select" id="{{ key }}" name="{{ key }}"><option value="">Any</option>
+          {% for o in opts %}<option value="{{ o.id }}" {{ 'selected' if args.get(key) == o.id|string }}>{{ o.label }}</option>{% endfor %}</select></div>
+      {% endfor %}
+      <div class="col-6 col-md-4"><label class="form-label" for="min_salary_usd">Lowest pay (USD a year)</label>
+        <input class="form-control" id="min_salary_usd" name="min_salary_usd" inputmode="numeric" value="{{ args.get('min_salary_usd', '') }}"></div>
+      <div class="col-md-8"><label class="form-label" for="location_text">City</label>
+        <input class="form-control" id="location_text" name="location_text" value="{{ args.get('location_text', '') }}" data-autocomplete="/api/locations" data-target="location" placeholder="Start typing a city, then pick it from the list">
+        <input type="hidden" name="location" value="{{ args.get('location', '') }}"></div>
+      <div class="col-12"><a class="btn btn-outline-secondary" href="{{ url_for('jobs.search') }}">Clear all</a></div>
+    </div>
+  </details>
 </form>
 
 {% if jobs %}
   {% include "jobs/_job_list.html" %}
   {% set q = args.to_dict() %}
-  <nav class="d-flex justify-content-between mt-3" aria-label="Pages">
-    {% if page > 1 %}{% set _ = q.update(page=page - 1) %}<a class="btn btn-outline-primary" href="{{ url_for('jobs.search', **q) }}"><i class="bi bi-arrow-left"></i> Previous</a>{% else %}<span></span>{% endif %}
-    <span class="text-body-secondary align-self-center font-mono small">Page {{ page }}</span>
-    {% if has_next %}{% set _ = q.update(page=page + 1) %}<a class="btn btn-outline-primary" href="{{ url_for('jobs.search', **q) }}">Next <i class="bi bi-arrow-right"></i></a>{% else %}<span></span>{% endif %}
+  <nav class="pager" aria-label="Pages">
+    {% if page > 1 %}{% set _ = q.update(page=page - 1) %}<a class="btn btn-outline-secondary" href="{{ url_for('jobs.search', **q) }}"><i class="bi bi-arrow-left"></i> Previous</a>{% else %}<span></span>{% endif %}
+    <span class="todo-sub">Page {{ page }}</span>
+    {% if has_next %}{% set _ = q.update(page=page + 1) %}<a class="btn btn-outline-secondary" href="{{ url_for('jobs.search', **q) }}">Next <i class="bi bi-arrow-right"></i></a>{% else %}<span></span>{% endif %}
   </nav>
 {% else %}
-  {{ m.empty('search', 'No open jobs match these filters. Try fewer words or filters.') }}
+  {{ m.empty('search', 'No open jobs match. Try fewer words or remove a filter.') }}
 {% endif %}
 {% endblock %}

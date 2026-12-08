@@ -77,9 +77,9 @@
   <span class="company-logo" aria-hidden="true">{{ (words[0][0] ~ (words[1][0] if words|length > 1 else (words[0][1] if words[0]|length > 1 else '')))|upper }}</span>
 {%- endmacro %}
 
-{% macro post_button(url, label, cls='btn btn-sm btn-outline-secondary', icon=none, confirm=none) %}
-<form method="post" action="{{ url }}" class="d-inline" {% if confirm %}data-confirm="{{ confirm }}"{% endif %}>
-  {{ csrf() }}<button class="{{ cls }}" type="submit">{% if icon %}<i class="bi bi-{{ icon }}"></i> {% endif %}{{ label }}</button>
+{% macro post_button(url, label, cls='btn btn-sm btn-outline-secondary', icon=none, confirm=none, confirm_ok=none, aria=none) %}
+<form method="post" action="{{ url }}" class="d-inline" {% if confirm %}data-confirm="{{ confirm }}"{% if confirm_ok %} data-confirm-ok="{{ confirm_ok }}"{% endif %}{% endif %}>
+  {{ csrf() }}<button class="{{ cls }}" type="submit" {% if aria or not label %}aria-label="{{ aria or 'Delete' }}"{% endif %}>{% if icon %}<i class="bi bi-{{ icon }}"></i> {% endif %}{{ label }}</button>
 </form>
 {% endmacro %}
 
