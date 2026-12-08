@@ -326,3 +326,8 @@ ul.legend { list-style: none; display: flex; flex-wrap: wrap; gap: var(--jt-s4);
 .jt-subnav.seg a.active::after { display: none; }
 .jt-subnav.seg .jt-count { margin-left: .35rem; }
 .todo-main a.todo-sub { display: block; }
+
+/* calendar: let event titles wrap instead of being cut off */
+.fc .fc-daygrid-event { white-space: normal; align-items: flex-start; }
+.fc .fc-daygrid-event .fc-event-title { white-space: normal; overflow: visible; }
+.fc .fc-daygrid-event .fc-event-time { flex: none; }

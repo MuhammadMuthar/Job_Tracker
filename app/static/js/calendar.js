@@ -17,6 +17,8 @@ document.addEventListener("DOMContentLoaded", () => {
     eventTimeFormat: { hour: "2-digit", minute: "2-digit", hour12: false },
     buttonText: { today: "Today", month: "Month", list: "List" },
     noEventsText: "Nothing scheduled in this period.",
+    // No emoji in titles, whatever the data holds (older rows may still start with one).
+    eventDataTransform: ev => ({ ...ev, title: String(ev.title || "").replace(/[\p{Extended_Pictographic}\uFE0F\u200D]+\s*/gu, "").trim() }),
     events: { url: "/api/calendar", failure: () => JT.toast("Could not load the calendar.", "danger") },
     eventDidMount: info => {
       const p = info.event.extendedProps;
