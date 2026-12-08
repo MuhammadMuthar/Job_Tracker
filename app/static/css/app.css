@@ -638,42 +638,6 @@ dl.row dd { font-variant-numeric: tabular-nums; }
 .offer-card dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .best-ribbon { font: 600 .625rem/1 var(--jt-mono); letter-spacing: .1em; text-transform: uppercase; color: #fff; background: var(--jt-accent); padding: .3rem .5rem; border-radius: 4px; }
 
-/* ---------- auth screens ---------- */
-.auth { min-height: 100vh; display: grid; grid-template-columns: 1fr; background: var(--jt-bg); }
-@media (min-width: 992px) { .auth { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); } }
-.auth-hero {
-  position: relative; overflow: hidden; display: none; flex-direction: column; justify-content: space-between;
-  padding: 2.5rem 3rem; background: var(--jt-accent); color: #fff; isolation: isolate;
-}
-[data-bs-theme="dark"] .auth-hero { background: #8f2a16; }
-@media (min-width: 992px) { .auth-hero { display: flex; } }
-.auth-hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
-.auth-hero .jt-brand { color: #fff; padding: 0; }
-.auth-hero .jt-mark { background: #fff; color: var(--jt-accent); box-shadow: none; }
-.auth-hero h2 { color: #fff; font-size: clamp(2.2rem, 1.2rem + 2.6vw, 3.6rem); font-weight: 560; letter-spacing: -.045em; line-height: 1.02; max-width: 13ch; margin: 0; }
-.auth-hero p { color: rgba(255,255,255,.78); max-width: 30rem; font-size: 1rem; margin: 1.1rem 0 0; }
-.auth-hero .ticker { font: 500 .6875rem/1 var(--jt-mono); letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.7); display: flex; gap: 1.5rem; flex-wrap: wrap; }
-.auth-hero .ticker span::before { content: ""; display: inline-block; width: 6px; height: 6px; background: #fff; margin-right: .5rem; vertical-align: .05em; }
-.auth-panel { display: flex; align-items: center; justify-content: center; padding: 2.5rem 1.25rem; position: relative; }
-.auth-panel::before { /* faint blueprint grid behind the form */
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background-image: linear-gradient(var(--jt-grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--jt-grid-line) 1px, transparent 1px);
-  background-size: 48px 48px; mask-image: radial-gradient(ellipse at center, #000 20%, transparent 70%); -webkit-mask-image: radial-gradient(ellipse at center, #000 20%, transparent 70%);
-}
-.auth-box { width: 100%; max-width: 400px; position: relative; animation: jt-rise var(--jt-slow) var(--jt-ease) both; }
-.auth-box.wide { max-width: 480px; }
-.auth-box h1 { font-size: 1.75rem; letter-spacing: -.035em; margin: .7rem 0 .35rem; }
-.auth-box .lede { color: var(--jt-ink-2); margin-bottom: 1.75rem; }
-.auth-box .card { padding: 1.5rem; box-shadow: var(--jt-shadow); }
-.auth-box .alt { text-align: center; margin-top: 1.25rem; font-size: .875rem; color: var(--jt-ink-2); }
-.auth-corner { position: absolute; top: 1.25rem; right: 1.25rem; z-index: 2; }
-.auth-mobile-brand { display: flex; } @media (min-width: 992px) { .auth-mobile-brand { display: none; } }
-
-/* framed block with corner ticks, like a blueprint */
-.frame { position: relative; }
-.frame::before, .frame::after { content: ""; position: absolute; width: 7px; height: 7px; border: 1px solid var(--jt-border-strong); background: var(--jt-bg); }
-.frame::before { top: -4px; left: -4px; } .frame::after { top: -4px; right: -4px; }
-
 /* ---------- error page ---------- */
 .error-code { font: 600 clamp(3rem, 2.5rem + 4vw, 5rem)/1 var(--jt-serif); color: var(--jt-ink-3); }
 
