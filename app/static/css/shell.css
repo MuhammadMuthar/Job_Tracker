@@ -317,3 +317,12 @@ ul.jobs { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--j
 .step[hidden] { display: none; }
 #review dd { white-space: pre-wrap; word-break: break-word; }
 #review + .todo-sub { display: block; margin-top: var(--jt-s3); }
+
+/* calendar + reminders */
+ul.legend { list-style: none; display: flex; flex-wrap: wrap; gap: var(--jt-s4); padding: 0; margin: 0 0 var(--jt-s4); color: var(--jt-ink-2); font-size: .875rem; }
+.btn.icon-only { padding-left: .65rem; padding-right: .65rem; }
+.jt-subnav.seg a { min-height: 38px; padding: 0 var(--jt-s4); border-radius: 999px; font-size: .875rem; }
+.jt-subnav.seg a.active { background: var(--jt-ink); color: var(--jt-bg); }
+.jt-subnav.seg a.active::after { display: none; }
+.jt-subnav.seg .jt-count { margin-left: .35rem; }
+.todo-main a.todo-sub { display: block; }

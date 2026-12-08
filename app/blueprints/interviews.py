@@ -82,7 +82,7 @@ def api_calendar():
                       "AND due_at >= %s AND due_at < %s ORDER BY due_at", (user, start, end)):
         events.append({
             "id": f"r{r['reminder_id']}",
-            "title": "⏰ " + r["title"],
+            "title": "Reminder: " + r["title"],
             "start": _iso_local(r["due_at"]),
             "allDay": False,
             "url": url_for("applications.detail", application_id=r["application_id"])

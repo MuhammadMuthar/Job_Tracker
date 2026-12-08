@@ -623,7 +623,7 @@ dl.row dd { font-variant-numeric: tabular-nums; }
 .fc-theme-standard .fc-scrollgrid { border-radius: var(--jt-radius-sm); overflow: hidden; }
 .jt-ev-interview { --ev: var(--jt-c1); }
 .jt-ev-muted { --ev: var(--jt-ink-3); }
-.jt-ev-reminder { --ev: var(--jt-c4); }
+.jt-ev-reminder { --ev: var(--jt-c5); }
 .jt-ev-overdue { --ev: var(--jt-danger); }
 .legend { display: inline-flex; flex-wrap: wrap; gap: .9rem; align-items: center; font-size: .8125rem; color: var(--jt-ink-2); }
 .legend .status-dot { margin-right: .35rem; }

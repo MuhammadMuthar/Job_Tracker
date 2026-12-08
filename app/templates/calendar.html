@@ -1,15 +1,18 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m with context %}
 {% block title %}Calendar{% endblock %}
+{% block container %}container-xl{% endblock %}
 {% block content %}
-{% call m.page_header('Schedule', 'Interview calendar', 'Interviews and open reminders. Times are in ' ~ session.timezone ~ '.') %}
-  <div class="legend">
-    <span><span class="status-dot" style="--c: var(--jt-c1)"></span>Interview</span>
-    <span><span class="status-dot" style="--c: var(--jt-c4)"></span>Reminder</span>
-    <span><span class="status-dot" style="--c: var(--jt-danger)"></span>Overdue</span>
-  </div>
+{% call m.page_header('', 'Interview calendar', 'Your interviews and open reminders. Times are in ' ~ session.timezone ~ '.') %}
+  <a class="btn btn-primary jt-cta" href="{{ url_for('reminders.index') }}?new=1#new-reminder"><i class="bi bi-plus-lg"></i> Add reminder</a>
 {% endcall %}
+<ul class="legend" aria-label="Colour key">
+  <li><span class="status-dot" style="--c: var(--jt-c1)"></span>Interview</li>
+  <li><span class="status-dot" style="--c: var(--jt-c5)"></span>Reminder</li>
+  <li><span class="status-dot" style="--c: var(--jt-danger)"></span>Overdue reminder</li>
+</ul>
 <div id="calendar" class="jt-reveal"></div>
+<p class="todo-sub mt-3">To add an interview, open the application and use its Interviews tab.</p>
 {% endblock %}
 {% block scripts %}
 <script src="{{ url_for('static', filename='vendor/fullcalendar.index.global.min.js') }}"></script>
