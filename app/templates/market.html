@@ -1,27 +1,33 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m with context %}
 {% block title %}Job market{% endblock %}
+{% block container %}container-xl jt-mid{% endblock %}
 {% block content %}
-{{ m.page_header('Analytics', 'Job market', 'From every open posting in the database (shared market data, no personal data).') }}
-<div class="row g-3">
-  <div class="col-lg-6"><div class="card h-100">
-    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">Top skills in demand
-      <form method="get" class="d-flex gap-2"><input type="hidden" name="role" value="{{ role }}"><input type="hidden" name="country" value="{{ country }}">
-        <select class="form-select form-select-sm" name="industry" aria-label="Industry" onchange="this.form.submit()">
-          {% for i in industries %}<option value="{{ i.id }}" {{ 'selected' if i.id == industry_id }}>{{ i.label }}</option>{% endfor %}</select></form></div>
-    <div class="card-body" style="height: 420px">{% if skills %}<canvas id="c-skills"></canvas>{% else %}<p class="text-body-secondary">No open postings with skills in this industry.</p>{% endif %}</div></div></div>
-  <div class="col-lg-6"><div class="card h-100">
-    <div class="card-header">Salary benchmarks (USD per year)</div>
-    <div class="card-body pb-0"><form method="get" class="row g-2"><input type="hidden" name="industry" value="{{ industry_id or '' }}">
-      <div class="col-6"><input class="form-control form-control-sm" name="role" value="{{ role }}" placeholder="Role, e.g. data analyst" aria-label="Role"></div>
-      <div class="col-3"><input class="form-control form-control-sm" name="country" value="{{ country }}" placeholder="PK" maxlength="2" aria-label="Country code"></div>
-      <div class="col-3 d-grid"><button class="btn btn-sm btn-outline-primary" type="submit">Filter</button></div></form></div>
-    <div class="table-responsive" style="max-height: 360px"><table class="table table-sm mb-0">
-      <thead class="sticky-top bg-white"><tr><th>Role</th><th>Where</th><th class="text-end">Postings</th><th class="text-end">Min</th><th class="text-end">Average</th><th class="text-end">Max</th></tr></thead>
-      <tbody>{% for s in salaries %}<tr><td>{{ s.example_title }}</td><td>{{ s.city or 'All' }}{% if s.country_code %}, {{ s.country_code }}{% endif %}</td><td class="text-end tnum">{{ s.postings }}</td>
-        <td class="text-end">{{ s.min_annual_usd|money }}</td><td class="text-end fw-semibold">{{ s.avg_annual_usd|money }}</td><td class="text-end">{{ s.max_annual_usd|money }}</td></tr>
-      {% else %}<tr><td colspan="6" class="text-body-secondary">No postings with a salary match this filter.</td></tr>{% endfor %}</tbody></table></div></div></div>
-</div>
+{% call m.page_header('', 'Job market', 'What employers ask for and pay, taken from every open posting. This is shared data, so it has nothing personal in it.') %}{% endcall %}
+
+<section class="block">
+  <header><h2>Skills most in demand</h2></header>
+  <form method="get" class="list-tools mt-3"><input type="hidden" name="role" value="{{ role }}"><input type="hidden" name="country" value="{{ country }}">
+    <label class="visually-hidden" for="industry">Industry</label>
+    <select class="form-select" id="industry" name="industry" onchange="this.form.submit()">{% for i in industries %}<option value="{{ i.id }}" {{ 'selected' if i.id == industry_id }}>{{ i.label }}</option>{% endfor %}</select>
+    <noscript><button class="btn btn-outline-secondary" type="submit">Show</button></noscript></form>
+  {% if skills %}<div class="chart-box tall"><canvas id="c-skills" aria-label="Most requested skills in this industry"></canvas></div>
+  {% else %}{{ m.empty('graph-up', 'No open postings with skills in this industry.') }}{% endif %}
+</section>
+
+<section class="block">
+  <header><h2>What jobs pay (USD a year)</h2></header>
+  <form method="get" class="list-tools mt-3"><input type="hidden" name="industry" value="{{ industry_id or '' }}">
+    <label class="visually-hidden" for="role">Role</label><input class="form-control" id="role" name="role" value="{{ role }}" placeholder="Role, for example data analyst" style="max-width: 18rem">
+    <label class="visually-hidden" for="country">Country code</label><input class="form-control" id="country" name="country" value="{{ country }}" placeholder="Country, e.g. PK" maxlength="2" style="max-width: 10rem">
+    <button class="btn btn-outline-secondary" type="submit">Filter</button></form>
+  {% if salaries %}
+  <div class="compare-wrap"><table class="compare">
+    <thead><tr><th scope="col">Role</th><th scope="col">Where</th><th scope="col" class="num">Postings</th><th scope="col" class="num">Lowest</th><th scope="col" class="num">Average</th><th scope="col" class="num">Highest</th></tr></thead>
+    <tbody>{% for s in salaries %}<tr><td>{{ s.example_title }}</td><td>{{ s.city or 'All' }}{% if s.country_code %}, {{ s.country_code }}{% endif %}</td><td class="num">{{ s.postings }}</td>
+      <td class="num">{{ s.min_annual_usd|money }}</td><td class="num"><strong>{{ s.avg_annual_usd|money }}</strong></td><td class="num">{{ s.max_annual_usd|money }}</td></tr>{% endfor %}</tbody></table></div>
+  {% else %}{{ m.empty('cash-coin', 'No postings with a salary match this filter. Try a shorter role name or remove the country.') }}{% endif %}
+</section>
 <script id="market-data" type="application/json">{{ skills|tojson }}</script>
 {% endblock %}
 {% block scripts %}

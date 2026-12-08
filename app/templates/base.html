@@ -78,10 +78,12 @@
                    ('Saved', url_for('jobs.saved'), ep == 'jobs.saved')],
   'calendar':     [('Interviews', url_for('interviews.calendar'), ep == 'interviews.calendar'),
                    ('Reminders', url_for('reminders.index'), ep.startswith('reminders.'))],
-  'me':           [('Profile', url_for('profile.index'), ep.startswith('profile.')),
+  'me':           [('Profile', url_for('profile.index'), ep.startswith('profile.') and request.args.get('tab', 'profile') in ('profile', 'preferences')),
+                   ('Skills & resumes', url_for('profile.index', tab='skills'), ep.startswith('profile.') and request.args.get('tab') in ('skills', 'resumes')),
                    ('Contacts', url_for('contacts.index'), ep.startswith('contacts.')),
                    ('My progress', url_for('insights.index'), ep == 'insights.index'),
-                   ('Job market', url_for('insights.market'), ep == 'insights.market')],
+                   ('Job market', url_for('insights.market'), ep == 'insights.market'),
+                   ('Settings', url_for('profile.index', tab='security'), ep.startswith('profile.') and request.args.get('tab') == 'security')],
 } %}
 {% set current = namespace(key=none) %}
 {% for key, label, icon, url, blueprints in sections %}{% if bp in blueprints %}{% set current.key = key %}{% endif %}{% endfor %}
