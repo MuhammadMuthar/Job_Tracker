@@ -1,21 +1,24 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m with context %}
-{% block title %}Gone quiet{% endblock %}
+{% block title %}Needs follow-up{% endblock %}
+{% block container %}jt-narrow{% endblock %}
 {% block content %}
-{% call m.page_header('Follow-ups', 'Gone quiet', 'Active applications with no activity of any kind (no status change, edit, interview or completed reminder) for ' ~ days ~ '+ days, and no interview booked.') %}
-  <form class="d-flex gap-2 align-items-center" method="get"><label class="small text-nowrap" for="days">Days without activity</label>
-    <input class="form-control" style="width: 6rem" id="days" name="days" type="number" min="1" value="{{ days }}"><button class="btn btn-outline-secondary" type="submit">Show</button></form>
+{% call m.page_header('', 'Needs follow-up', 'Open applications with no news for ' ~ days ~ ' days or more and no interview booked.') %}
+  <details class="days-pick"><summary class="btn btn-outline-secondary">Change days</summary>
+    <form method="get" class="d-flex gap-2 align-items-end mt-2"><div><label class="form-label" for="days">Days without news</label>
+      <input class="form-control" id="days" name="days" type="number" min="1" value="{{ days }}"></div><button class="btn btn-primary" type="submit">Show</button></form>
+  </details>
 {% endcall %}
 {% if apps %}
-<div class="card"><div class="table-responsive"><table class="table mb-0">
-  <thead><tr><th>Application</th><th>Status</th><th>Applied</th><th>Last activity</th><th>Days quiet</th><th></th></tr></thead>
-  <tbody>
+<ul class="todo-list app-list">
   {% for a in apps %}
-    <tr><td><div class="d-flex gap-3 align-items-center">{{ m.logo(a.company_name) }}<div><a class="fw-semibold" href="{{ url_for('applications.detail', application_id=a.application_id) }}">{{ a.company_name }}</a><div class="small text-body-secondary">{{ a.title }}</div></div></div></td>
-      <td>{{ m.status_badge(a.status_label, a.status_color) if a.status_color is defined else a.status_label }}</td><td class="text-nowrap">{{ a.applied_date|dmy }}</td><td class="text-nowrap">{{ a.last_activity_at|localtime('%d %b %Y') }}</td>
-      <td><span class="badge text-bg-warning tnum">{{ a.days_inactive }} days</span></td>
-      <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('applications.detail', application_id=a.application_id) }}#reminders">Follow up</a></td></tr>
+  <li class="todo-row">
+    {{ m.logo(a.company_name) }}
+    <div class="todo-main"><a class="todo-title" href="{{ url_for('applications.detail', application_id=a.application_id) }}">{{ a.company_name }}</a>
+      <span class="todo-sub">{{ a.title }} · <span class="late">{{ a.days_inactive }} days quiet</span> · applied {{ a.applied_date|dmy }}</span></div>
+    <a class="btn btn-outline-secondary" href="{{ url_for('applications.detail', application_id=a.application_id, tab='overview') }}#reminders">Follow up</a>
+  </li>
   {% endfor %}
-  </tbody></table></div></div>
-{% else %}{{ m.empty('emoji-smile', 'Nothing has gone quiet. Nice.') }}{% endif %}
+</ul>
+{% else %}{{ m.empty('emoji-smile', 'Nothing has gone quiet. Every open application has recent news.') }}{% endif %}
 {% endblock %}

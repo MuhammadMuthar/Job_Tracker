@@ -149,6 +149,9 @@ def back(default_endpoint: str = "dashboard.index", **kwargs) -> Any:
 
 def done(message: str, endpoint: str | None = None, **kwargs) -> Any:
     flash(message, "success")
+    tab = request.form.get("tab", "")
+    if endpoint == "applications.detail" and tab in {"overview", "interviews", "offer", "notes", "history"}:
+        kwargs["tab"] = tab                                 # stay on the tab the form was on
     return redirect(url_for(endpoint, **kwargs)) if endpoint else back()
 
 

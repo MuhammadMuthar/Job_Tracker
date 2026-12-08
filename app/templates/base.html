@@ -69,7 +69,8 @@
   ('me',           'Me',           'person-circle',  url_for('profile.index'),          ['profile', 'contacts', 'insights']),
 ] %}
 {% set subtabs = {
-  'applications': [('Board', url_for('applications.board'), ep in ('applications.board', 'applications.detail')),
+  'applications': [('Board', url_for('applications.board'), (ep == 'applications.board' and request.args.get('view') != 'list') or ep == 'applications.detail'),
+                   ('List', url_for('applications.board', view='list'), ep == 'applications.board' and request.args.get('view') == 'list'),
                    ('Needs follow-up', url_for('applications.stale'), ep == 'applications.stale'),
                    ('Offers', url_for('offers.index'), ep == 'offers.index')],
   'jobs':         [('Search', url_for('jobs.search'), ep in ('jobs.search', 'jobs.detail', 'jobs.apply')),
